@@ -26,7 +26,7 @@ export default async function RemindersPage({
   const month = Number(mStr) || fallback.month;
   const showContact = can(user.role, "publisher:readContact");
 
-  const { label, groups, totalMissing, closed, status } = await gatherReminders(year, month);
+  const { label, groups, totalMissing, closed, status, statusLink } = await gatherReminders(year, month);
 
   const inactiveCount = groups.reduce((t, g) => t + g.inactive.length, 0);
 
@@ -141,7 +141,7 @@ export default async function RemindersPage({
       </form>
 
       <Section title="Status update">
-        <StatusCard message={status} />
+        <StatusCard message={status} link={statusLink} />
       </Section>
 
       {cards.length === 0 ? (

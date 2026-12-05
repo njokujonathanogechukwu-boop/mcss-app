@@ -8,6 +8,7 @@ import { statusForMonth } from "@/lib/pioneer-status";
 import { loadPioneerStarts } from "@/lib/pioneer-review";
 import { ensureGroupTokens } from "@/lib/group-reports";
 import { requestOrigin } from "@/lib/self-service";
+import { statusPath } from "@/lib/status-link";
 
 export type ReminderPerson = {
   firstName: string;
@@ -124,6 +125,8 @@ export type ReminderDigest = {
   summary: { title: string; members: number; missing: number }[];
   /** The status update for the congregation's general group, ready to paste. */
   status: string;
+  /** The page listing who is yet to submit in each group, for the status update. */
+  statusLink: string | null;
 };
 
 /**
@@ -439,6 +442,7 @@ export async function gatherReminders(year: number, month: number): Promise<Remi
     totalMissing: groups.reduce((t, g) => t + g.missing.length, 0),
     summary,
     status: statusMessage(label, summary),
+    statusLink: origin ? `${origin}${statusPath(year, month)}` : null,
   };
 }
 

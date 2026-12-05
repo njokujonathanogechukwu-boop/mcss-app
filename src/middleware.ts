@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 
-// /hall-letter/ checks its own signed link, or a session, itself.
-const PUBLIC_PATHS = ["/login", "/school/login", "/api/health", "/api/cron", "/my", "/group/", "/set-password", "/forgot-password", "/hall-letter/"];
+// /hall-letter/ and /status/ check their own signed links themselves.
+const PUBLIC_PATHS = ["/login", "/school/login", "/api/health", "/api/cron", "/my", "/group/", "/set-password", "/forgot-password", "/hall-letter/", "/status/"];
 
 /**
  * Presence check only. The cookie's signature is verified in `readSession`,
