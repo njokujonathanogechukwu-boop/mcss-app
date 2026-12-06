@@ -298,6 +298,9 @@ export function GroupReportList({
 
   const left = rows.filter((r) => owed(r)).length;
   const recorded = rows.length - left;
+  const behind = rows.filter((r) => r.missingEarlier.length > 0);
+  const behindMonths = behind.reduce((n, r) => n + r.missingEarlier.length, 0);
+  const monthHref = (m: { year: number; month: number }) => `/group/${token}?period=${m.year}-${m.month}`;
 
   return (
     <div className="space-y-4">
@@ -310,6 +313,31 @@ export function GroupReportList({
             : `${left} of ${rows.length} still to send.`
           : `${recorded} of ${rows.length} recorded. This month is for reading only.`}
       </p>
+
+      {behind.length > 0 && (
+        <details className="rounded border border-clay/40 bg-clay-light px-4 py-3 text-sm">
+          <summary className="cursor-pointer font-medium text-clay">
+            {behind.length} publisher{behind.length === 1 ? " has" : "s have"} reports missing for earlier months
+            {" "}({behindMonths} report{behindMonths === 1 ? "" : "s"})
+          </summary>
+          <ul className="mt-2 space-y-1.5 text-xs text-ink-soft">
+            {behind.map((r) => (
+              <li key={r.id}>
+                <span className="font-medium text-ink">{r.name}</span>:{" "}
+                {r.missingEarlier.map((m, i) => (
+                  <span key={`${m.year}-${m.month}`}>
+                    {i > 0 && ", "}
+                    <a href={monthHref(m)} className="underline hover:text-clay">{m.label}</a>
+                  </span>
+                ))}
+              </li>
+            ))}
+          </ul>
+          <p className="mt-2 text-xs text-ink-soft">
+            Earlier months cannot be sent from this page. Please collect these reports and give them to the secretary.
+          </p>
+        </details>
+      )}
 
       <ul className="space-y-2">
         {ordered.map((row) => {
@@ -357,6 +385,11 @@ export function GroupReportList({
                         : ` · ${REPORT_OUTCOME_LABELS[row.record.outcome]}`
                       : ""}
                   </span>
+                  {row.missingEarlier.length > 0 && (
+                    <span className="mt-0.5 block text-xs text-clay">
+                      Missing: {row.missingEarlier.map((m) => m.label).join(", ")}
+                    </span>
+                  )}
                 </span>
                 <span className="text-xs text-ink-faint">
                   {isOpen ? "Close" : done ? "Sent" : canSend ? "Send" : canChange ? "View or change" : row.record ? "View" : ""}

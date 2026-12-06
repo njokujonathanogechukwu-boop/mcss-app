@@ -117,7 +117,22 @@ export type GroupMonthRow = {
   record: GroupReportRecord | null;
   /** True when the only thing on file is a noted "no report". */
   noted: boolean;
+  /** Earlier months of the service year with no report on file, oldest first. */
+  missingEarlier: { year: number; month: number; label: string }[];
 };
+
+/** The months of the service year before the given one, September first. */
+function earlierInServiceYear(year: number, month: number): { year: number; month: number }[] {
+  const out: { year: number; month: number }[] = [];
+  let y = month >= 9 ? year : year - 1;
+  let m = 9;
+  while (y * 12 + m < year * 12 + month) {
+    out.push({ year: y, month: m });
+    m++;
+    if (m > 12) { m = 1; y++; }
+  }
+  return out;
+}
 
 /**
  * The months the group's page offers: the one being collected now and the year
@@ -146,6 +161,7 @@ export async function groupMonthRows(
   month: number,
 ): Promise<GroupMonthRow[]> {
   const monthEnd = new Date(Date.UTC(year, month, 0, 23, 59, 59));
+  const earlier = earlierInServiceYear(year, month);
   const publishers = await prisma.publisher.findMany({
     where: { groupId, status: { in: ["ACTIVE", "IRREGULAR"] } },
     select: {
@@ -154,9 +170,12 @@ export async function groupMonthRows(
       lastName: true,
       pioneerStatus: true,
       sinceDate: true,
+      createdAt: true,
       reports: {
-        where: { year, month },
+        where: { OR: [{ year, month }, ...earlier] },
         select: {
+          year: true,
+          month: true,
           outcome: true,
           bibleStudies: true,
           hours: true,
@@ -175,7 +194,18 @@ export async function groupMonthRows(
   return publishers
     .filter((p) => !p.sinceDate || p.sinceDate <= monthEnd)
     .map((p) => {
-      const r = p.reports[0];
+      const r = p.reports.find((x) => x.year === year && x.month === month);
+      // As on the secretary's reminders: only months that ended after the
+      // publisher came onto the records and onto the roll.
+      const missingEarlier = earlier
+        .filter((m) => {
+          const end = new Date(Date.UTC(m.year, m.month, 1));
+          if (p.createdAt >= end) return false;
+          if (p.sinceDate && p.sinceDate >= end) return false;
+          const e = p.reports.find((x) => x.year === m.year && x.month === m.month);
+          return !e || e.outcome === "NO_REPORT";
+        })
+        .map((m) => ({ ...m, label: monthLabel(m.year, m.month) }));
       const status = statusForMonth(facts.get(p.id)!, year, month);
       const nowFullTime = p.pioneerStatus === "REGULAR" || p.pioneerStatus === "SPECIAL";
       const storedFullTime = r?.pioneerStatusUsed === "REGULAR" || r?.pioneerStatusUsed === "SPECIAL";
@@ -185,6 +215,7 @@ export async function groupMonthRows(
         isPioneer: status === "REGULAR" || status === "SPECIAL" || (storedFullTime && !nowFullTime),
         auxDefault: r ? r.pioneerStatusUsed === "AUXILIARY" : status === "AUXILIARY",
         noted: r?.outcome === "NO_REPORT",
+        missingEarlier,
         record: r
           ? {
               outcome: r.outcome,
