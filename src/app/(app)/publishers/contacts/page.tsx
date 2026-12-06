@@ -56,7 +56,8 @@ export default async function ContactsSummaryPage() {
     const missing = g.members.filter((m) => gaps(m).length > 0);
     const count = (field: keyof Member) => g.members.filter((m) => !m[field]).length;
     const token = tokens.get(g.id);
-    const link = token && origin ? `${origin}/group/${token}/contacts` : null;
+    const reportLink = token && origin ? `${origin}/group/${token}` : null;
+    const link = reportLink ? `${reportLink}/contacts` : null;
     const who = addressed(g.overseer) ?? "Brother";
     const title = `Group ${g.number} — ${g.name}`;
     const list = missing.slice(0, 25).map((m) => `• ${displayName(m)} (${gaps(m).join(", ")})`).join("\n");
@@ -73,7 +74,7 @@ export default async function ContactsSummaryPage() {
       "This page holds private details, so please do not share the link. Thank you.",
     ].filter((line, i, all) => !(line === "" && all[i - 1] === "")).join("\n").trim();
     return {
-      g, title, missing, link, message,
+      g, title, missing, link, reportLink, message,
       noPhone: count("phone"), noAddress: count("address"), noEmergency: count("emergencyContactName"),
       wa: waHref(g.overseer?.phone, message) ?? waHref(g.assistant?.phone, message),
     };
@@ -140,8 +141,8 @@ export default async function ContactsSummaryPage() {
       </Section>
 
       <Section
-        title="Update links"
-        description="Each link opens that group's contact page, where the overseer corrects phone, address and emergency contact. It is the same private link as the group's reports page, so send it only to the overseer or his assistant."
+        title="Group links"
+        description="Each group has two private links: the overseer's page, where he reads back over his group's reports and sends the missing ones, and the contacts update page, where he corrects phone, address and emergency contact. Send them only to that group's overseer or his assistant."
       >
         <div className="grid gap-3 lg:grid-cols-2">
           {rows.map((r) => (
@@ -153,6 +154,7 @@ export default async function ContactsSummaryPage() {
                 }`}
                 message={r.message}
                 link={r.link}
+                reportLink={r.reportLink}
                 waHref={r.wa}
                 complete={r.missing.length === 0 && r.g.members.length > 0}
               />

@@ -7,17 +7,18 @@ import { useState } from "react";
  * date: the message to paste, the group's contacts link, and WhatsApp.
  */
 export function ContactRequestCard({
-  title, meta, message, link, waHref, complete,
+  title, meta, message, link, reportLink, waHref, complete,
 }: {
   title: string;
   meta: string;
   message: string;
   link: string | null;
+  reportLink: string | null;
   waHref: string | null;
   complete: boolean;
 }) {
-  const [copied, setCopied] = useState<"" | "text" | "link">("");
-  const copy = async (what: "text" | "link", value: string) => {
+  const [copied, setCopied] = useState<"" | "text" | "link" | "report">("");
+  const copy = async (what: "text" | "link" | "report", value: string) => {
     try {
       await navigator.clipboard.writeText(value);
       setCopied(what);
@@ -56,12 +57,26 @@ export function ContactRequestCard({
           {message}
         </pre>
       </details>
-      {link && (
-        <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-rule pt-3">
-          <a href={link} target="_blank" rel="noopener noreferrer" className={btn}>Open the update page</a>
-          <button type="button" onClick={() => copy("link", link)} className={btn}>
-            {copied === "link" ? "Link copied" : "Copy update link"}
-          </button>
+      {(link || reportLink) && (
+        <div className="mt-3 grid gap-2 border-t border-rule pt-3">
+          {reportLink && (
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="w-28 text-xs text-ink-faint">Overseer&rsquo;s page</span>
+              <a href={reportLink} target="_blank" rel="noopener noreferrer" className={btn}>Open</a>
+              <button type="button" onClick={() => copy("report", reportLink)} className={btn}>
+                {copied === "report" ? "Link copied" : "Copy link"}
+              </button>
+            </div>
+          )}
+          {link && (
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="w-28 text-xs text-ink-faint">Contacts update</span>
+              <a href={link} target="_blank" rel="noopener noreferrer" className={btn}>Open</a>
+              <button type="button" onClick={() => copy("link", link)} className={btn}>
+                {copied === "link" ? "Link copied" : "Copy link"}
+              </button>
+            </div>
+          )}
         </div>
       )}
     </div>
