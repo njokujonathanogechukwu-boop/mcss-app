@@ -110,6 +110,9 @@ export default async function PublishersPage({
             )}
             {canWrite && (
               <>
+                <Link href="/publishers/contacts" title="Who is missing contact details, and each group's update link">
+                  <Button variant="secondary" size="sm">Contact details summary</Button>
+                </Link>
                 <a href="/api/exports/emergency-contacts?format=xlsx" title="Emergency contact list, group by group">
                   <Button variant="secondary" size="sm">Emergency contacts (Excel)</Button>
                 </a>
