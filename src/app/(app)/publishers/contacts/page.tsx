@@ -80,6 +80,21 @@ export default async function ContactsSummaryPage() {
     };
   });
 
+  // One message for the overseers' general group: every group's contacts link.
+  const general = [
+    "Good day brothers,",
+    "",
+    "Please help us keep the contact and emergency details of the publishers in your groups up to date. Each link below opens your group's page, where you can correct phone numbers, addresses and emergency contacts.",
+    "",
+    ...rows.map((r) => [
+      `*${r.title}*${r.g.overseer ? ` (${addressed(r.g.overseer) ?? displayName(r.g.overseer)})` : ""}`,
+      r.missing.length ? `${r.missing.length} of ${r.g.members.length} with details missing` : `All ${r.g.members.length} complete; please check they are still correct`,
+      r.link ?? "(link not available)",
+      "",
+    ].join("\n")),
+    "These pages hold private details, so please use only your own group's link and do not share it. Thank you.",
+  ].join("\n");
+
   const total = rows.reduce((n, r) => n + r.g.members.length, 0) + unassigned.length;
   const incomplete = rows.reduce((n, r) => n + r.missing.length, 0) + unassigned.filter((m) => gaps(m).length).length;
 
@@ -144,6 +159,17 @@ export default async function ContactsSummaryPage() {
         title="Group links"
         description="Each group has two private links: the overseer's page, where he reads back over his group's reports and sends the missing ones, and the contacts update page, where he corrects phone, address and emergency contact. Send them only to that group's overseer or his assistant."
       >
+        <div className="mb-4">
+          <ContactRequestCard
+            title="General message to all overseers"
+            meta={`Every group's contacts update link in one message · ${incomplete} publisher${incomplete === 1 ? "" : "s"} with details missing`}
+            message={general}
+            link={null}
+            reportLink={null}
+            waHref={null}
+            complete={incomplete === 0}
+          />
+        </div>
         <div className="grid gap-3 lg:grid-cols-2">
           {rows.map((r) => (
             <div key={r.g.id} className="grid gap-2">
