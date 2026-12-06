@@ -12,10 +12,10 @@ type Value = {
 const FIELDS: { name: keyof Value; label: string; placeholder?: string; wide?: boolean }[] = [
   { name: "name", label: "Circuit overseer", placeholder: "Full name" },
   { name: "circuit", label: "Circuit", placeholder: "e.g. NG-FCT-3" },
-  { name: "phone", label: "Phone" },
+  { name: "phone", label: "Phone numbers", placeholder: "Separate several with commas" },
   { name: "email", label: "Emails", placeholder: "Separate several with commas" },
   { name: "wifeName", label: "Wife's name" },
-  { name: "wifePhone", label: "Wife's phone" },
+  { name: "wifePhone", label: "Wife's phone numbers", placeholder: "Separate several with commas" },
   { name: "address", label: "Address", wide: true },
 ];
 

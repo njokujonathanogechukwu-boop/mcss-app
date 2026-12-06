@@ -32,6 +32,13 @@ export async function saveCircuitOverseerDetails(
   const bad = emails.find((e) => !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e));
   if (bad) return { error: `"${bad}" does not look like an email address.` };
   value.email = [...new Set(emails)].join(", ");
+  // Several phone numbers may be given too, separated by commas, semicolons or slashes.
+  for (const f of ["phone", "wifePhone"] as const) {
+    const numbers = value[f].split(/\s*[,;/]\s*/).map((n) => n.trim()).filter(Boolean);
+    const badPhone = numbers.find((n) => n.replace(/\D/g, "").length < 7);
+    if (badPhone) return { error: `"${badPhone}" does not look like a phone number.` };
+    value[f] = [...new Set(numbers)].join(", ");
+  }
   if (!value.name) return { error: "Enter the circuit overseer's name." };
   if (!value.phone && !value.email) return { error: "Enter at least a phone number or an email." };
 
