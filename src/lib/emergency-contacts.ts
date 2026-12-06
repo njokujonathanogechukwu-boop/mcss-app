@@ -2,6 +2,7 @@ import "server-only";
 import ExcelJS from "exceljs";
 import { prisma } from "@/lib/prisma";
 import { formatDate } from "@/lib/format";
+import type { CircuitOverseer } from "@/lib/circuit-overseer";
 import { newDoc, text, textRight, rule, band, wrap, INK, SOFT, PINE } from "@/lib/pdf/kit";
 
 /**
@@ -53,9 +54,20 @@ export async function loadEmergencyContacts(groupId?: string | null): Promise<Gr
   return [...groups.values()].sort((a, b) => a.order - b.order).map(({ title, people }) => ({ title, people }));
 }
 
+/** The circuit overseer as one row of the list: him, then his wife as the emergency contact. */
+function coCells(co: CircuitOverseer) {
+  return [
+    co.circuit ? `${co.name} (Circuit ${co.circuit})` : co.name,
+    [co.phone, co.email].filter(Boolean).join(" · "),
+    co.address,
+    co.wifeName ? `${co.wifeName} (wife)` : "",
+    co.wifePhone,
+  ];
+}
+
 const COLUMNS = ["S/N", "Name", "Phone / email", "Address", "Emergency contact", "Emergency phone / email"];
 
-export async function emergencyContactsXlsx(groups: Group[]): Promise<Uint8Array> {
+export async function emergencyContactsXlsx(groups: Group[], co: CircuitOverseer | null = null): Promise<Uint8Array> {
   const wb = new ExcelJS.Workbook();
   wb.creator = "Maitama Congregation Secretary System";
   const ws = wb.addWorksheet("Emergency Contacts", {
@@ -71,6 +83,24 @@ export async function emergencyContactsXlsx(groups: Group[]): Promise<Uint8Array
   ws.addRow([]);
 
   const thin = { style: "thin" as const, color: { argb: "FFC7CCC7" } };
+  if (co) {
+    const banner = ws.addRow(["CIRCUIT OVERSEER"]);
+    ws.mergeCells(banner.number, 1, banner.number, COLUMNS.length);
+    banner.font = { bold: true, color: { argb: "FFFFFFFF" } };
+    banner.getCell(1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF7A5C2E" } };
+    const head = ws.addRow(COLUMNS.map((c) => c.toUpperCase()));
+    head.font = { bold: true, size: 9 };
+    head.eachCell((c) => {
+      c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFF2F4F2" } };
+      c.border = { top: thin, bottom: thin, left: thin, right: thin };
+    });
+    const row = ws.addRow(["", ...coCells(co)]);
+    row.alignment = { vertical: "top", wrapText: true };
+    row.eachCell({ includeEmpty: true }, (c) => { c.border = { top: thin, bottom: thin, left: thin, right: thin }; });
+    row.getCell(3).numFmt = "@";
+    row.getCell(6).numFmt = "@";
+    ws.addRow([]);
+  }
   for (const g of groups) {
     const banner = ws.addRow([`${g.title.toUpperCase()} · ${g.people.length}`]);
     ws.mergeCells(banner.number, 1, banner.number, COLUMNS.length);
@@ -103,7 +133,7 @@ export async function emergencyContactsXlsx(groups: Group[]): Promise<Uint8Array
   return new Uint8Array(buffer as ArrayBuffer);
 }
 
-export async function emergencyContactsPdf(groups: Group[]): Promise<Uint8Array> {
+export async function emergencyContactsPdf(groups: Group[], co: CircuitOverseer | null = null): Promise<Uint8Array> {
   const doc = await newDoc("landscape");
   const L = 32;
   const R = doc.width - 32;
@@ -140,6 +170,29 @@ export async function emergencyContactsPdf(groups: Group[]): Promise<Uint8Array>
   rule(doc, L, R, y, 1, INK);
   y -= 20;
 
+  const drawRow = (cells: string[], heading: string) => {
+    const lines = cells.map((c, k) => (c ? wrap(doc.regular, c, 7.5, widths[k] - 6) : [""]));
+    const height = Math.max(...lines.map((l) => l.length)) * 9 + 5;
+    if (y - height < 40) {
+      newPage();
+      text(doc, `${heading} (continued)`, L, y, { size: 9, bold: true, color: PINE });
+      y -= 14;
+      header();
+    }
+    lines.forEach((l, k) => l.forEach((line, n) => text(doc, line, xs[k] + 3, y - n * 9, { size: 7.5 })));
+    y -= height - 4;
+    rule(doc, L, R, y + 2, 0.3);
+    y -= 6;
+  };
+
+  if (co) {
+    text(doc, "Circuit overseer", L, y, { size: 10, bold: true, color: PINE });
+    y -= 14;
+    header();
+    drawRow(["", ...coCells(co)], "Circuit overseer");
+    y -= 12;
+  }
+
   for (const g of groups) {
     if (y < 110) newPage();
     text(doc, `${g.title} · ${g.people.length}`, L, y, { size: 10, bold: true, color: PINE });
@@ -155,18 +208,7 @@ export async function emergencyContactsPdf(groups: Group[]): Promise<Uint8Array>
         p.emergencyName,
         p.emergencyContact,
       ];
-      const lines = cells.map((c, k) => (c ? wrap(doc.regular, c, 7.5, widths[k] - 6) : [""]));
-      const height = Math.max(...lines.map((l) => l.length)) * 9 + 5;
-      if (y - height < 40) {
-        newPage();
-        text(doc, `${g.title} (continued)`, L, y, { size: 9, bold: true, color: PINE });
-        y -= 14;
-        header();
-      }
-      lines.forEach((l, k) => l.forEach((line, n) => text(doc, line, xs[k] + 3, y - n * 9, { size: 7.5 })));
-      y -= height - 4;
-      rule(doc, L, R, y + 2, 0.3);
-      y -= 6;
+      drawRow(cells, g.title);
     });
     y -= 12;
   }

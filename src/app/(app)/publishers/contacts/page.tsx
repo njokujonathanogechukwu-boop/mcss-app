@@ -1,13 +1,15 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { requirePermission } from "@/lib/auth";
-import { displayName } from "@/lib/format";
+import { displayName, formatDate } from "@/lib/format";
 import { ensureGroupTokens } from "@/lib/group-reports";
 import { requestOrigin } from "@/lib/self-service";
 import { addressed, waHref } from "@/lib/reminders";
 import { PageHeader, Section, DataTable, Th, Td } from "@/components/shell";
 import { Button } from "@/components/ui";
 import { ContactRequestCard } from "./contact-request-card";
+import { CircuitOverseerForm } from "./circuit-overseer-form";
+import { loadCircuitOverseer } from "@/lib/circuit-overseer";
 
 export const dynamic = "force-dynamic";
 
@@ -50,7 +52,7 @@ export default async function ContactsSummaryPage() {
     select: { id: true, firstName: true, lastName: true, phone: true, address: true, emergencyContactName: true },
   });
 
-  const [tokens, origin] = await Promise.all([ensureGroupTokens(groups.map((g) => g.id)), requestOrigin()]);
+  const [tokens, origin, co] = await Promise.all([ensureGroupTokens(groups.map((g) => g.id)), requestOrigin(), loadCircuitOverseer()]);
 
   const rows = groups.map((g) => {
     const missing = g.members.filter((m) => gaps(m).length > 0);
@@ -118,6 +120,17 @@ export default async function ContactsSummaryPage() {
           </>
         }
       />
+
+      <Section
+        title="Circuit overseer"
+        description={co?.updatedAt
+          ? `Printed at the top of the emergency contact list. Last updated ${formatDate(new Date(co.updatedAt))}.`
+          : "Not on file yet. Once saved, his details print at the top of the emergency contact list, with his wife as his emergency contact."}
+      >
+        <div className="max-w-3xl">
+          <CircuitOverseerForm value={co} />
+        </div>
+      </Section>
 
       <Section title="By group" description="Publishers on the roll and inactive publishers, as on the overseer's update page.">
         <DataTable>

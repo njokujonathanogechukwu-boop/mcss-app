@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { readSession } from "@/lib/session";
 import { can } from "@/lib/rbac";
+import { loadCircuitOverseer } from "@/lib/circuit-overseer";
 import { emergencyContactsPdf, emergencyContactsXlsx, loadEmergencyContacts } from "@/lib/emergency-contacts";
 
 export const dynamic = "force-dynamic";
@@ -26,11 +27,11 @@ export async function GET(request: Request) {
     suffix = `_Group_${group.number}`;
   }
 
-  const groups = await loadEmergencyContacts(groupId);
+  const [groups, co] = await Promise.all([loadEmergencyContacts(groupId), loadCircuitOverseer()]);
   const stamp = new Date().toISOString().slice(0, 10);
 
   if (url.searchParams.get("format") === "pdf") {
-    const pdf = await emergencyContactsPdf(groups);
+    const pdf = await emergencyContactsPdf(groups, co);
     return new NextResponse(Buffer.from(pdf), {
       headers: {
         "Content-Type": "application/pdf",
@@ -40,7 +41,7 @@ export async function GET(request: Request) {
     });
   }
 
-  const xlsx = await emergencyContactsXlsx(groups);
+  const xlsx = await emergencyContactsXlsx(groups, co);
   return new NextResponse(Buffer.from(xlsx), {
     headers: {
       "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
