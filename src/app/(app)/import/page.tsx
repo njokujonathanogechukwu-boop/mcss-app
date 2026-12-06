@@ -1,7 +1,9 @@
+import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { requirePermission } from "@/lib/auth";
 import { serviceYearOptions } from "@/lib/service-year";
 import { PageHeader, Section } from "@/components/shell";
+import { Button } from "@/components/ui";
 import { ImportTool } from "./import-tool";
 
 export const dynamic = "force-dynamic";
@@ -19,6 +21,11 @@ export default async function ImportPage() {
       <PageHeader
         title="Import existing records"
         description="Bring your publisher roster, past field service reports and meeting attendance across from a spreadsheet. Every sheet is checked and shown to you before anything is written, and each batch either lands whole or not at all."
+        actions={
+          <Link href="/import/contacts">
+            <Button variant="secondary" size="sm">Update contact details</Button>
+          </Link>
+        }
       />
 
       <Section>

@@ -4,6 +4,8 @@ import {
   groupTitle,
   reviewMonths,
 } from "@/lib/group-reports";
+import Link from "next/link";
+import { prisma } from "@/lib/prisma";
 import { isClosed } from "@/lib/report-periods";
 import { monthLabel } from "@/lib/service-year";
 import { GroupReportList } from "./group-report-list";
@@ -39,6 +41,16 @@ export default async function GroupReportPage({
   // the branch, can still be written from here.
   const isCollecting = year === current.year && month === current.month;
   const editing = group !== null && isCollecting && !(await isClosed(year, month));
+  // How many in the group still lack a phone, an address or an emergency contact.
+  const contactsMissing = group
+    ? await prisma.publisher.count({
+        where: {
+          groupId: group.id,
+          status: { in: ["ACTIVE", "IRREGULAR", "INACTIVE"] },
+          OR: [{ phone: null }, { address: null }, { emergencyContactName: null }],
+        },
+      })
+    : 0;
 
   return (
     <main className="min-h-screen bg-paper px-4 py-10">
@@ -62,6 +74,21 @@ export default async function GroupReportPage({
           </div>
         ) : (
           <>
+            <Link
+              href={`/group/${token}/contacts`}
+              className="flex items-center justify-between gap-3 rounded border border-rule bg-surface px-4 py-3 text-sm hover:border-pine"
+            >
+              <span>
+                <span className="block font-medium text-ink">Contact and emergency details</span>
+                <span className={`block text-xs ${contactsMissing ? "text-clay" : "text-ink-soft"}`}>
+                  {contactsMissing
+                    ? `${contactsMissing} in your group with details missing. Please update them.`
+                    : "Phone numbers, addresses and emergency contacts for your group."}
+                </span>
+              </span>
+              <span className="shrink-0 text-pine">Open →</span>
+            </Link>
+
             <MonthPicker
               token={token}
               months={months}
