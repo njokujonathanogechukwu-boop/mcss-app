@@ -13,7 +13,7 @@ const FIELDS: { name: keyof Value; label: string; placeholder?: string; wide?: b
   { name: "name", label: "Circuit overseer", placeholder: "Full name" },
   { name: "circuit", label: "Circuit", placeholder: "e.g. NG-FCT-3" },
   { name: "phone", label: "Phone" },
-  { name: "email", label: "Email" },
+  { name: "email", label: "Emails", placeholder: "Separate several with commas" },
   { name: "wifeName", label: "Wife's name" },
   { name: "wifePhone", label: "Wife's phone" },
   { name: "address", label: "Address", wide: true },
@@ -32,7 +32,7 @@ export function CircuitOverseerForm({ value }: { value: Value | null }) {
             defaultValue={value?.[f.name] ?? ""}
             placeholder={f.placeholder}
             className="field-input"
-            type={f.name === "email" ? "email" : f.name.toLowerCase().includes("phone") ? "tel" : "text"}
+            type={f.name.toLowerCase().includes("phone") ? "tel" : "text"}
           />
         </div>
       ))}

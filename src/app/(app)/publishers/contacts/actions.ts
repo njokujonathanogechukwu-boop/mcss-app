@@ -27,6 +27,11 @@ export async function saveCircuitOverseerDetails(
   for (const f of CIRCUIT_OVERSEER_FIELDS) {
     value[f] = String(formData.get(f) ?? "").trim().replace(/\s+/g, " ").slice(0, 300);
   }
+  // Several emails may be given, separated by commas, semicolons or spaces.
+  const emails = value.email.split(/[\s,;]+/).filter(Boolean);
+  const bad = emails.find((e) => !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e));
+  if (bad) return { error: `"${bad}" does not look like an email address.` };
+  value.email = [...new Set(emails)].join(", ");
   if (!value.name) return { error: "Enter the circuit overseer's name." };
   if (!value.phone && !value.email) return { error: "Enter at least a phone number or an email." };
 
