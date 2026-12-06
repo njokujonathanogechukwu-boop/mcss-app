@@ -99,6 +99,16 @@ export default async function GroupPage({
               <a href={`/api/exports/group/${id}?sy=${serviceYear}`} target="_blank" rel="noopener">
                 <Button variant="secondary" size="sm">Field service analysis</Button>
               </a>
+              {can(user.role, "publisher:write") && (
+                <>
+                  <a href={`/api/exports/emergency-contacts?format=xlsx&group=${id}`}>
+                    <Button variant="secondary" size="sm">Emergency contacts (Excel)</Button>
+                  </a>
+                  <a href={`/api/exports/emergency-contacts?format=pdf&group=${id}`}>
+                    <Button variant="secondary" size="sm">Emergency contacts (PDF)</Button>
+                  </a>
+                </>
+              )}
             </>
           )
         }

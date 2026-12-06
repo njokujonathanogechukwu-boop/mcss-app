@@ -108,6 +108,16 @@ export default async function PublishersPage({
                 </a>
               </>
             )}
+            {canWrite && (
+              <>
+                <a href="/api/exports/emergency-contacts?format=xlsx" title="Emergency contact list, group by group">
+                  <Button variant="secondary" size="sm">Emergency contacts (Excel)</Button>
+                </a>
+                <a href="/api/exports/emergency-contacts?format=pdf" title="Emergency contact list, group by group, to print">
+                  <Button variant="secondary" size="sm">Emergency contacts (PDF)</Button>
+                </a>
+              </>
+            )}
             {can(user.role, "publisher:delete") && (
               <Link href="/publishers/merge">
                 <Button variant="secondary" size="sm">Find duplicates</Button>
