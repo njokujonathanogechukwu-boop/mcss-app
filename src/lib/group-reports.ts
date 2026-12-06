@@ -8,6 +8,7 @@ import { displayName, type ReportOutcome } from "@/lib/format";
 import { isClosed, collectingMonth } from "@/lib/report-periods";
 import { monthLabel } from "@/lib/service-year";
 import { requestOrigin } from "@/lib/self-service";
+import { addPendingReport, loadPendingReports } from "@/lib/pending-reports";
 
 /**
  * Each field service group has its own link — the same idea as a publisher's
@@ -119,6 +120,10 @@ export type GroupMonthRow = {
   noted: boolean;
   /** Earlier months of the service year with no report on file, oldest first. */
   missingEarlier: { year: number; month: number; label: string }[];
+  /** An earlier month's report sent through the link and waiting for the secretary. */
+  pending: GroupReportRecord | null;
+  /** Earlier months with a report waiting for the secretary's approval. */
+  pendingMonths: string[];
 };
 
 /** The months of the service year before the given one, September first. */
@@ -191,6 +196,7 @@ export async function groupMonthRows(
 
   // Each publisher stands as they did in this month, not as they do today.
   const facts = await statusFacts(publishers.map((p) => p.id));
+  const waiting = await loadPendingReports();
   return publishers
     .filter((p) => !p.sinceDate || p.sinceDate <= monthEnd)
     .map((p) => {
@@ -206,6 +212,12 @@ export async function groupMonthRows(
           return !e || e.outcome === "NO_REPORT";
         })
         .map((m) => ({ ...m, label: monthLabel(m.year, m.month) }));
+      const mine = waiting.filter((w) => w.publisherId === p.id);
+      const pendingHere = mine.find((w) => w.year === year && w.month === month) ?? null;
+      // Unless it was approved or entered since, a waiting month is not "missing".
+      const pendingMonths = missingEarlier
+        .filter((m) => mine.some((w) => w.year === m.year && w.month === m.month))
+        .map((m) => m.label);
       const status = statusForMonth(facts.get(p.id)!, year, month);
       const nowFullTime = p.pioneerStatus === "REGULAR" || p.pioneerStatus === "SPECIAL";
       const storedFullTime = r?.pioneerStatusUsed === "REGULAR" || r?.pioneerStatusUsed === "SPECIAL";
@@ -215,7 +227,19 @@ export async function groupMonthRows(
         isPioneer: status === "REGULAR" || status === "SPECIAL" || (storedFullTime && !nowFullTime),
         auxDefault: r ? r.pioneerStatusUsed === "AUXILIARY" : status === "AUXILIARY",
         noted: r?.outcome === "NO_REPORT",
-        missingEarlier,
+        missingEarlier: missingEarlier.filter((m) => !pendingMonths.includes(m.label)),
+        pendingMonths,
+        pending: pendingHere && (!r || r.outcome === "NO_REPORT")
+          ? {
+              outcome: pendingHere.outcome,
+              studies: pendingHere.studies,
+              hours: pendingHere.hours,
+              credit: pendingHere.credit,
+              pioneerUsed: pendingHere.aux ? "AUXILIARY" : "NONE",
+              remarks: pendingHere.remarks,
+              fromLink: true,
+            }
+          : null,
         record: r
           ? {
               outcome: r.outcome,
@@ -266,17 +290,37 @@ export async function saveGroupReport(
     return { ok: false, error: "That publisher is not in your group." };
   }
 
-  // An earlier month is on the group's page to be read, not rewritten — once
-  // the secretary has taken a month forward, only he can change it.
+  // An earlier month still missing a report can be sent, but it only waits
+  // for the secretary: nothing reaches the records until he approves it.
   const current = await collectingMonth();
-  if (year * 12 + month < current.year * 12 + current.month) {
-    return {
-      ok: false,
-      error: `${monthLabel(year, month)} is past. This link can only send ${monthLabel(
-        current.year,
-        current.month,
-      )} — please ask the secretary about an earlier month.`,
-    };
+  const back = current.year * 12 + current.month - (year * 12 + month);
+  if (back > 0) {
+    if (back > 12) {
+      return { ok: false, error: `${monthLabel(year, month)} is too far back. Please give it to the secretary.` };
+    }
+    if (input.outcome === "NO_REPORT") {
+      return { ok: false, error: "Choose Shared or Did not preach. A month with no report needs nothing sent." };
+    }
+    const onFile = await prisma.serviceReport.findUnique({
+      where: { publisherId_year_month: { publisherId: publisher.id, year, month } },
+      select: { outcome: true },
+    });
+    if (onFile && onFile.outcome !== "NO_REPORT") {
+      return {
+        ok: false,
+        error: `${displayName(publisher)} already has a ${monthLabel(year, month)} report on file. Please tell the secretary if it needs changing.`,
+      };
+    }
+    const { replaced } = await addPendingReport({
+      publisherId: publisher.id, groupId: group.id, year, month,
+      outcome: input.outcome, studies: input.studies, hours: input.hours, credit: input.credit,
+      aux: input.aux, remarks: input.remarks,
+    });
+    await recordAudit(
+      null, "group-report-pending", "ServiceReport", publisher.id,
+      `${groupTitle(group)} ${replaced ? "resent" : "sent"} a late ${monthLabel(year, month)} report for ${displayName(publisher)} through the group's link, waiting for the secretary's approval.`,
+    );
+    return { ok: true, message: "Sent to the secretary for approval." };
   }
 
   if (await isClosed(year, month)) {

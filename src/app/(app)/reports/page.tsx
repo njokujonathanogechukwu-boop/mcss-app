@@ -22,6 +22,8 @@ import { CollectingMonthForm } from "./collecting-month";
 import { HubFigures } from "./hub-figures";
 import { congregationSummary } from "@/lib/pdf/s1";
 
+import { loadPendingReports } from "@/lib/pending-reports";
+
 export const dynamic = "force-dynamic";
 
 export default async function ReportsPage({
@@ -30,6 +32,7 @@ export default async function ReportsPage({
   searchParams: Promise<{ period?: string; group?: string }>;
 }) {
   const user = await requirePermission("report:read");
+  const pendingCount = can(user.role, "report:write") ? (await loadPendingReports()).length : 0;
   const sp = await searchParams;
 
   const fallback = reportingMonth();
@@ -164,6 +167,11 @@ export default async function ReportsPage({
               <a href={`/api/exports/s1?year=${year}&month=${month}`} target="_blank" rel="noopener">
                 <Button size="sm">Download S-1 for {monthLabel(year, month)}</Button>
               </a>
+            )}
+            {pendingCount > 0 && (
+              <Link href="/reports/pending">
+                <Button size="sm">Late reports to approve ({pendingCount})</Button>
+              </Link>
             )}
             <Link href={`/reports/audit?period=${year}-${month}`}>
               <Button variant="secondary" size="sm">Audit before submitting</Button>

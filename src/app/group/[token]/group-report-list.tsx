@@ -120,18 +120,22 @@ function PublisherReport({
   year,
   month,
   onSent,
+  late = false,
 }: {
   row: GroupMonthRow;
   token: string;
   year: number;
   month: number;
   onSent: (outcome: ReportOutcome) => void;
+  /** An earlier month: the report waits for the secretary's approval. */
+  late?: boolean;
 }) {
+  const prior = row.record ?? row.pending;
   const [state, formAction] = useActionState<GroupReportState, FormData>(
     submitGroupReport.bind(null, token),
     {},
   );
-  const [outcome, setOutcome] = useState<ReportOutcome | "">(row.record?.outcome ?? "");
+  const [outcome, setOutcome] = useState<ReportOutcome | "">(prior?.outcome ?? "");
   const [aux, setAux] = useState(row.auxDefault);
   const shared = outcome === "SHARED";
 
@@ -170,14 +174,16 @@ function PublisherReport({
           hint={HINTS.DID_NOT_PREACH}
           icon={<Minus size={14} />}
         />
-        <OutcomeOption
-          value="NO_REPORT"
-          current={outcome}
-          onPick={setOutcome}
-          label={REPORT_OUTCOME_LABELS.NO_REPORT}
-          hint={HINTS.NO_REPORT}
-          icon={<Ban size={14} />}
-        />
+        {!late && (
+          <OutcomeOption
+            value="NO_REPORT"
+            current={outcome}
+            onPick={setOutcome}
+            label={REPORT_OUTCOME_LABELS.NO_REPORT}
+            hint={HINTS.NO_REPORT}
+            icon={<Ban size={14} />}
+          />
+        )}
       </div>
 
       {shared && (
@@ -209,7 +215,7 @@ function PublisherReport({
                 inputMode="numeric"
                 min={0}
                 max={99}
-                defaultValue={row.record?.studies ?? ""}
+                defaultValue={prior?.studies ?? ""}
                 className="field-input text-center text-lg"
                 placeholder="0"
               />
@@ -223,7 +229,7 @@ function PublisherReport({
                   inputMode="numeric"
                   min={0}
                   max={744}
-                  defaultValue={row.record?.hours ?? ""}
+                  defaultValue={prior?.hours ?? ""}
                   className="field-input text-center text-lg"
                   placeholder="0"
                 />
@@ -238,7 +244,7 @@ function PublisherReport({
                   inputMode="numeric"
                   min={0}
                   max={744}
-                  defaultValue={row.record?.credit ?? ""}
+                  defaultValue={prior?.credit ?? ""}
                   className="field-input text-center text-lg"
                   placeholder="0"
                 />
@@ -254,7 +260,7 @@ function PublisherReport({
         <input
           name="remarks"
           maxLength={120}
-          defaultValue={row.record?.remarks ?? ""}
+          defaultValue={prior?.remarks ?? ""}
           className="field-input"
           placeholder={
             outcome === "NO_REPORT" ? "Illness, away, no contact…"
@@ -264,7 +270,10 @@ function PublisherReport({
         />
       </label>
 
-      <SubmitButton pendingLabel="Sending…" className="w-full">Send this report</SubmitButton>
+      {late && (
+        <p className="text-xs text-ink-soft">This month is past, so the report goes to the secretary to approve before it is recorded.</p>
+      )}
+      <SubmitButton pendingLabel="Sending…" className="w-full">{late ? "Send for approval" : "Send this report"}</SubmitButton>
     </form>
   );
 }
@@ -276,6 +285,7 @@ export function GroupReportList({
   month,
   monthLabel,
   editing,
+  late = false,
 }: {
   rows: GroupMonthRow[];
   token: string;
@@ -284,6 +294,8 @@ export function GroupReportList({
   monthLabel: string;
   /** True only for the month being collected now and not yet sent to the branch. */
   editing: boolean;
+  /** An earlier month: missing reports can be sent, for the secretary to approve. */
+  late?: boolean;
 }) {
   const [open, setOpen] = useState<string | null>(null);
   const [sentOutcomes, setSentOutcomes] = useState<Record<string, ReportOutcome>>({});
@@ -293,12 +305,13 @@ export function GroupReportList({
 
   // The ones still owed come first, so the month reads as a to-do list.
   const owed = (row: GroupMonthRow) =>
-    editing && !(row.id in sentOutcomes) && (!row.record || row.noted);
+    (editing || (late && !row.pending)) && !(row.id in sentOutcomes) && (!row.record || row.noted);
   const ordered = [...rows.filter((r) => owed(r)), ...rows.filter((r) => !owed(r))];
 
   const left = rows.filter((r) => owed(r)).length;
   const recorded = rows.length - left;
   const behind = rows.filter((r) => r.missingEarlier.length > 0);
+  const waiting = rows.filter((r) => r.pendingMonths.length > 0);
   const behindMonths = behind.reduce((n, r) => n + r.missingEarlier.length, 0);
   const monthHref = (m: { year: number; month: number }) => `/group/${token}?period=${m.year}-${m.month}`;
 
@@ -311,7 +324,11 @@ export function GroupReportList({
           ? left === 0
             ? "everything is recorded. Thank you."
             : `${left} of ${rows.length} still to send.`
-          : `${recorded} of ${rows.length} recorded. This month is for reading only.`}
+          : late
+            ? left === 0
+              ? `${recorded} of ${rows.length} recorded.`
+              : `${left} of ${rows.length} still missing. You can send them; the secretary approves each one.`
+            : `${recorded} of ${rows.length} recorded. This month is for reading only.`}
       </p>
 
       {behind.length > 0 && (
@@ -334,9 +351,15 @@ export function GroupReportList({
             ))}
           </ul>
           <p className="mt-2 text-xs text-ink-soft">
-            Earlier months cannot be sent from this page. Please collect these reports and give them to the secretary.
+            Open a month to send its missing reports. Each one waits for the secretary to approve it before it is recorded.
           </p>
         </details>
+      )}
+      {waiting.length > 0 && (
+        <p className="rounded border border-rule bg-surface px-4 py-2 text-xs text-ink-soft">
+          {waiting.reduce((n, r) => n + r.pendingMonths.length, 0)} earlier report
+          {waiting.reduce((n, r) => n + r.pendingMonths.length, 0) === 1 ? " is" : "s are"} waiting for the secretary&rsquo;s approval.
+        </p>
       )}
 
       <ul className="space-y-2">
@@ -345,7 +368,7 @@ export function GroupReportList({
           const canSend = owed(row);
           const done = row.id in sentOutcomes;
           // Sent through this link, now or before, and the month still open.
-          const canChange = editing && (done || Boolean(row.record?.fromLink && !row.noted));
+          const canChange = (editing && (done || Boolean(row.record?.fromLink && !row.noted))) || (late && (done || Boolean(row.pending)));
           const formOpen = isOpen && (changing === row.id || (!done && canSend));
           const startChange = () => {
             setChanging(row.id);
@@ -390,6 +413,16 @@ export function GroupReportList({
                       Missing: {row.missingEarlier.map((m) => m.label).join(", ")}
                     </span>
                   )}
+                  {row.pendingMonths.length > 0 && (
+                    <span className="mt-0.5 block text-xs text-ink-faint">
+                      Waiting for approval: {row.pendingMonths.join(", ")}
+                    </span>
+                  )}
+                  {row.pending && !done && (
+                    <span className="mt-0.5 block text-xs text-ink-faint">
+                      Sent for this month · waiting for the secretary&rsquo;s approval
+                    </span>
+                  )}
                 </span>
                 <span className="text-xs text-ink-faint">
                   {isOpen ? "Close" : done ? "Sent" : canSend ? "Send" : canChange ? "View or change" : row.record ? "View" : ""}
@@ -402,6 +435,7 @@ export function GroupReportList({
                   token={token}
                   year={year}
                   month={month}
+                  late={late}
                   onSent={(sent) => {
                     setSentOutcomes((m) => ({ ...m, [row.id]: sent }));
                     setChanging(null);
@@ -410,11 +444,18 @@ export function GroupReportList({
               )}
               {isOpen && !formOpen && done && (
                 <div className="border-t border-rule bg-pine-light px-4 py-3 text-xs text-pine-dark">
-                  <p>Recorded — thank you. Close this and carry on with the next publisher.</p>
+                  <p>{late ? "Sent to the secretary for approval — thank you." : "Recorded — thank you. Close this and carry on with the next publisher."}</p>
                   {canChange && <ChangeButton onChange={startChange} />}
                 </div>
               )}
-              {isOpen && !formOpen && !done && (
+              {isOpen && !formOpen && !done && row.pending && !row.record && (
+                <div className="border-t border-rule bg-paper px-4 py-3 text-xs text-ink-soft">
+                  <p className="font-medium text-ink">Waiting for the secretary&rsquo;s approval</p>
+                  <p>{describe(row.pending)}</p>
+                  {canChange && <ChangeButton onChange={startChange} />}
+                </div>
+              )}
+              {isOpen && !formOpen && !done && !(row.pending && !row.record) && (
                 <Recorded row={row} onChange={canChange ? startChange : undefined} />
               )}
             </li>
@@ -428,6 +469,12 @@ export function GroupReportList({
           if you close the page. A report you sent can be changed here until the secretary sends
           the month to the branch; one the secretary entered himself is shown for you to check but
           cannot be changed here.
+        </p>
+      ) : late ? (
+        <p className="text-xs text-ink-soft">
+          A missing report for this month can be sent here. It is not recorded until the secretary
+          approves it, and you can change it until then. A report already on file cannot be changed here;
+          please tell the secretary if one is wrong.
         </p>
       ) : (
         <p className="text-xs text-ink-soft">

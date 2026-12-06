@@ -114,6 +114,7 @@ export default async function GroupReportPage({
                 month={month}
                 monthLabel={monthLabel(year, month)}
                 editing={editing}
+                late={!isCollecting && year * 12 + month < current.year * 12 + current.month}
               />
             )}
 

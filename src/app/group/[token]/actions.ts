@@ -89,6 +89,7 @@ export async function submitGroupReport(
     revalidatePath("/reports");
     revalidatePath("/records");
     revalidatePath("/reports/reminders");
+    revalidatePath("/reports/pending");
     revalidatePath(`/group/${token}`);
   }
 
