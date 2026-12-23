@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { requirePermission } from "@/lib/auth";
-import { can } from "@/lib/rbac";
+import { can, canUser, ROLE_LABELS } from "@/lib/rbac";
+import { loadSchoolAssistants } from "@/lib/school-assistants";
+import { AssistantsForm } from "./assistants-form";
 import { prisma } from "@/lib/prisma";
 import { formatWeekOf, nextPeriodStart, periodLabel } from "@/lib/school";
 import { loadPeriods, weekProgress, type PeriodRow } from "@/lib/school-queries";
@@ -30,8 +32,23 @@ export default async function SchoolPage({
   searchParams: Promise<{ denied?: string }>;
 }) {
   const user = await requirePermission("school:read");
-  const canWrite = can(user.role, "school:write");
+  const canWrite = canUser(user, "school:write");
   const { denied } = await searchParams;
+  // Only someone whose own role opens the school chooses the assistants.
+  const choosesAssistants = can(user.role, "school:write");
+  const [assistantIds, accounts] = choosesAssistants
+    ? await Promise.all([
+        loadSchoolAssistants(),
+        prisma.user.findMany({
+          where: { active: true },
+          select: { id: true, name: true, role: true },
+          orderBy: { name: "asc" },
+        }),
+      ])
+    : [[], []];
+  const candidates = accounts
+    .filter((a) => !can(a.role, "school:write"))
+    .map((a) => ({ id: a.id, name: a.name, role: ROLE_LABELS[a.role], chosen: assistantIds.includes(a.id) }));
 
   const [periods, students] = await Promise.all([
     loadPeriods(),
@@ -181,6 +198,17 @@ export default async function SchoolPage({
             />
           </Section>
         </>
+      )}
+
+      {choosesAssistants && (
+        <Section
+          title="Assistants"
+          description="Brothers who help with the scheduling. They can plan the weeks, assign parts and keep the roll of the school, as you can, while keeping their own access to the rest of the app. Changes take effect at once. Each one needs an account first; the secretary adds it under Accounts."
+        >
+          <div className="max-w-3xl">
+            <AssistantsForm people={candidates} />
+          </div>
+        </Section>
       )}
 
       <Section title="The roll of the school">

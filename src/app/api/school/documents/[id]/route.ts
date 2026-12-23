@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { readSession } from "@/lib/session";
-import { can } from "@/lib/rbac";
+import { currentSession } from "@/lib/auth";
+import { canUser } from "@/lib/rbac";
 
 /**
  * One file off the school's archive: a past schedule, a workbook, a letter from
@@ -9,9 +9,9 @@ import { can } from "@/lib/rbac";
  * them, and it is open to everyone who may read the school's records.
  */
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
-  const session = await readSession();
+  const session = await currentSession();
   if (!session) return new NextResponse("Sign in first.", { status: 401 });
-  if (!can(session.role, "school:read")) {
+  if (!canUser(session, "school:read")) {
     return new NextResponse("Your account cannot open the school records.", { status: 403 });
   }
 

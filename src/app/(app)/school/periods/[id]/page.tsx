@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requirePermission } from "@/lib/auth";
-import { can } from "@/lib/rbac";
+import { canUser } from "@/lib/rbac";
 import { displayName, toDateInput } from "@/lib/format";
 import { WEEKDAY_LABELS, clockLabel, formatDay, formatWeekOf, periodLabel } from "@/lib/school";
 import {
@@ -21,7 +21,7 @@ export const dynamic = "force-dynamic";
 
 export default async function PeriodPage({ params }: { params: Promise<{ id: string }> }) {
   const user = await requirePermission("school:read");
-  const canWrite = can(user.role, "school:write");
+  const canWrite = canUser(user, "school:write");
   const { id } = await params;
 
   const period = await loadPeriod(id);

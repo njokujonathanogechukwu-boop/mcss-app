@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { requirePermission } from "@/lib/auth";
-import { can } from "@/lib/rbac";
+import { canUser } from "@/lib/rbac";
 import { GENDER_LABELS, displayName, formatDate } from "@/lib/format";
 import { loadStudents, rollForSchool } from "@/lib/school-queries";
 import { DataTable, EmptyState, PageHeader, Panel, Section, Td, Th } from "@/components/shell";
@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
 
 export default async function StudentsPage() {
   const user = await requirePermission("school:read");
-  const canWrite = can(user.role, "school:write");
+  const canWrite = canUser(user, "school:write");
 
   const [students, roll] = await Promise.all([loadStudents(), rollForSchool()]);
   const conductors: NameOption[] = roll.map((p) => ({ value: p.id, label: displayName(p) }));

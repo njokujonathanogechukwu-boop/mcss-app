@@ -51,6 +51,15 @@ export const PERMISSIONS = {
 
 export type Permission = keyof typeof PERMISSIONS;
 
+/** What a school assistant gains on top of his own role. */
+export const SCHOOL_ASSISTANT_PERMISSIONS: readonly Permission[] = ["school:read", "school:write"];
+
+/** Like `can`, but counts the school an assistant was given on top of his role. */
+export function canUser(user: { role: Role; schoolAssistant?: boolean } | null | undefined, permission: Permission): boolean {
+  if (!user) return false;
+  return can(user.role, permission) || Boolean(user.schoolAssistant && SCHOOL_ASSISTANT_PERMISSIONS.includes(permission));
+}
+
 export function can(role: Role | undefined, permission: Permission): boolean {
   if (!role) return false;
   return (PERMISSIONS[permission] as readonly Role[]).includes(role);

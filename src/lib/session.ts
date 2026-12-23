@@ -11,6 +11,8 @@ export type SessionPayload = {
   email: string;
   name: string;
   role: Role;
+  /** Helps the Life and Ministry overseer: the school on top of his own role. Set per request, never stored in the cookie. */
+  schoolAssistant?: boolean;
 };
 
 function secret() {
@@ -24,7 +26,9 @@ function secret() {
 }
 
 export async function createSession(payload: SessionPayload) {
-  const token = await new SignJWT(payload)
+  const { schoolAssistant: _drop, ...stored } = payload;
+  void _drop;
+  const token = await new SignJWT(stored)
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
     .setExpirationTime(`${MAX_AGE}s`)

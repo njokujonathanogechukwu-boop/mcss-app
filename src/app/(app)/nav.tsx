@@ -10,7 +10,7 @@ import {
   ClipboardCheck, Smartphone, ListTodo, Mail, GraduationCap,
 } from "lucide-react";
 import type { Role } from "@prisma/client";
-import { can, ROLE_LABELS, type Permission } from "@/lib/rbac";
+import { can, canUser, ROLE_LABELS, type Permission } from "@/lib/rbac";
 
 const LINKS: { href: string; label: string; icon: typeof Users; permission: Permission }[] = [
   { href: "/dashboard", label: "Overview", icon: LayoutDashboard, permission: "publisher:read" },
@@ -34,12 +34,12 @@ export function Nav({
   user,
   signOutAction,
 }: {
-  user: { name: string; role: Role };
+  user: { name: string; role: Role; schoolAssistant?: boolean };
   signOutAction: () => Promise<void>;
 }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
-  const links = LINKS.filter((l) => can(user.role, l.permission));
+  const links = LINKS.filter((l) => canUser(user, l.permission));
 
   const list = (
     <nav className="flex flex-col gap-0.5">

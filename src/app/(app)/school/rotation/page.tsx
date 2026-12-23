@@ -1,6 +1,6 @@
 import type { Appointment } from "@prisma/client";
 import { requirePermission } from "@/lib/auth";
-import { can } from "@/lib/rbac";
+import { canUser } from "@/lib/rbac";
 import { APPOINTMENT_LABELS, formatDate } from "@/lib/format";
 import { rotationRoll } from "@/lib/school-queries";
 import { SLOT_LABELS, SLOT_ORDER } from "@/lib/school";
@@ -54,7 +54,7 @@ export default async function SchoolRotationPage(props: {
   searchParams?: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const user = await requirePermission("school:read");
-  const canWrite = can(user.role, "school:write");
+  const canWrite = canUser(user, "school:write");
 
   const params = (await props.searchParams) ?? {};
   const first = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value);

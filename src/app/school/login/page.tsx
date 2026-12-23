@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
-import { can } from "@/lib/rbac";
+import { canUser } from "@/lib/rbac";
 import { LoginForm } from "@/app/login/login-form";
 import { signInToSchool } from "./actions";
 
@@ -9,7 +9,7 @@ import { signInToSchool } from "./actions";
 // and that layout signs a visitor straight back out to /login.
 export default async function SchoolLoginPage() {
   const user = await getCurrentUser();
-  if (user && can(user.role, "school:read")) redirect("/school");
+  if (user && canUser(user, "school:read")) redirect("/school");
 
   return (
     <main className="flex min-h-dvh items-center justify-center px-5 py-12">

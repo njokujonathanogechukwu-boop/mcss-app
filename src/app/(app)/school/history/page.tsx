@@ -1,5 +1,5 @@
 import { requirePermission } from "@/lib/auth";
-import { can } from "@/lib/rbac";
+import { canUser } from "@/lib/rbac";
 import { formatDate } from "@/lib/format";
 import { assignmentFacts, pairingsFrom } from "@/lib/rotation";
 import { defaultMeetingWeekday, personOptions } from "@/lib/school-queries";
@@ -19,7 +19,7 @@ const SHOWN_PAIRINGS = 200;
  */
 export default async function SchoolHistoryPage() {
   const user = await requirePermission("school:read");
-  const canWrite = can(user.role, "school:write");
+  const canWrite = canUser(user, "school:write");
 
   const facts = await assignmentFacts();
   const pairings = pairingsFrom(facts);

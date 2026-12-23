@@ -7,6 +7,7 @@ import { loginSchema } from "@/lib/validation";
 import { recordAudit } from "@/lib/auth";
 import { verifyCredentials } from "@/lib/credentials";
 import { can } from "@/lib/rbac";
+import { isSchoolAssistant } from "@/lib/school-assistants";
 import type { LoginState } from "@/app/login/actions";
 
 /**
@@ -23,7 +24,7 @@ export async function signInToSchool(_prev: LoginState, formData: FormData): Pro
   if (!parsed.success) return { error: "Enter your email address and password." };
 
   const user = await verifyCredentials(parsed.data.email, parsed.data.password);
-  if (!user || !can(user.role, "school:read")) {
+  if (!user || !(can(user.role, "school:read") || (await isSchoolAssistant(user.userId)))) {
     return { error: "That email and password do not open the school area." };
   }
 

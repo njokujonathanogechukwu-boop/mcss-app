@@ -1,5 +1,5 @@
 import { requirePermission } from "@/lib/auth";
-import { can } from "@/lib/rbac";
+import { canUser } from "@/lib/rbac";
 import { APPOINTMENT_LABELS, displayName } from "@/lib/format";
 import { formatWeekOf } from "@/lib/school";
 import { approvedReaders, loadPools, readerUsage } from "@/lib/school-queries";
@@ -17,7 +17,7 @@ export const dynamic = "force-dynamic";
  */
 export default async function SchoolReadersPage() {
   const user = await requirePermission("school:read");
-  const canWrite = can(user.role, "school:write");
+  const canWrite = canUser(user, "school:write");
 
   const [readers, pools, usage] = await Promise.all([approvedReaders(), loadPools(), readerUsage()]);
   const onList = new Set(readers.map((r) => r.id));

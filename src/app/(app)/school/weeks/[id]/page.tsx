@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { requirePermission } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { neighbours } from "@/lib/neighbours";
-import { can } from "@/lib/rbac";
+import { canUser } from "@/lib/rbac";
 import { displayName, toDateInput } from "@/lib/format";
 import {
   MINUTES_PER_S38, PART_KINDS, SECTION_LABELS, SLOT_LABELS, buildSchedule, clockLabel,
@@ -29,7 +29,7 @@ export const dynamic = "force-dynamic";
 
 export default async function WeekPage({ params }: { params: Promise<{ id: string }> }) {
   const user = await requirePermission("school:read");
-  const canWrite = can(user.role, "school:write");
+  const canWrite = canUser(user, "school:write");
   const { id } = await params;
 
   const week = await loadWeek(id);

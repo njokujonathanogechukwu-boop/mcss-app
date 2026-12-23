@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { requirePermission } from "@/lib/auth";
-import { can } from "@/lib/rbac";
+import { canUser } from "@/lib/rbac";
 import { prisma } from "@/lib/prisma";
 import { schoolDocuments } from "@/lib/school-queries";
 import { PageHeader, Section } from "@/components/shell";
@@ -21,7 +21,7 @@ export default async function ArchivePage({
   searchParams: Promise<{ period?: string }>;
 }) {
   const user = await requirePermission("school:read");
-  const canWrite = can(user.role, "school:write");
+  const canWrite = canUser(user, "school:write");
   const { period } = await searchParams;
 
   const [periods, documents] = await Promise.all([

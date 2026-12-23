@@ -1,5 +1,5 @@
 import { requirePermission } from "@/lib/auth";
-import { can } from "@/lib/rbac";
+import { canUser } from "@/lib/rbac";
 import { displayName } from "@/lib/format";
 import { parsePersonRef, personRef } from "@/lib/school";
 import { loadFamilies, loadPools } from "@/lib/school-queries";
@@ -18,7 +18,7 @@ export const dynamic = "force-dynamic";
  */
 export default async function SchoolFamiliesPage() {
   const user = await requirePermission("school:read");
-  const canWrite = can(user.role, "school:write");
+  const canWrite = canUser(user, "school:write");
 
   const [families, pools] = await Promise.all([loadFamilies(), loadPools()]);
 

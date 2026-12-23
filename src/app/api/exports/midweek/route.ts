@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
-import { readSession } from "@/lib/session";
-import { can } from "@/lib/rbac";
+import { currentSession } from "@/lib/auth";
+import { canUser } from "@/lib/rbac";
 import { drawMidweekSchedule, type ScheduleSheet } from "@/lib/pdf/midweek";
 import { formatDay } from "@/lib/school";
 import { loadWeek, loadWeeks, toSchedulePart, toScheduleWeek, type WeekRow } from "@/lib/school-queries";
@@ -11,9 +11,9 @@ import { loadWeek, loadWeeks, toSchedulePart, toScheduleWeek, type WeekRow } fro
  * can read the school's records rather than only to those who may change them.
  */
 export async function GET(request: Request) {
-  const session = await readSession();
+  const session = await currentSession();
   if (!session) return new NextResponse("Sign in first.", { status: 401 });
-  if (!can(session.role, "school:read")) {
+  if (!canUser(session, "school:read")) {
     return new NextResponse("Your account cannot open the school records.", { status: 403 });
   }
 
