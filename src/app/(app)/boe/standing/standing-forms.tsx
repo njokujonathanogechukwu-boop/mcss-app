@@ -6,7 +6,7 @@ import { NamePicker } from "@/components/name-picker";
 import { SubmitButton } from "@/components/ui";
 import { Notice } from "@/components/shell";
 import {
-  recordStanding, addRestriction, liftRestriction, correctStanding, deleteStanding, type StandingState,
+  recordStanding, addRestriction, liftRestriction, correctStanding, deleteStanding, completeReproof, type StandingState,
 } from "./actions";
 
 const KIND_OPTIONS = [
@@ -245,6 +245,67 @@ export function DeleteRecordButton({ id, restrictions = 0 }: { id: string; restr
       >
         Delete
       </button>
+    </form>
+  );
+}
+
+/**
+ * Marks a reproof completed: its restrictions still running are lifted the
+ * same day, and the count toward privileges of service starts from it. When
+ * already completed, offers to clear the date instead.
+ */
+export function CompleteReproofForm({
+  id, today, completed, running,
+}: {
+  id: string;
+  today: string;
+  /** The completion date already on file, as shown to the user. */
+  completed: string | null;
+  /** How many restrictions under it are still running. */
+  running: number;
+}) {
+  const [state, action] = useActionState<StandingState, FormData>(completeReproof, {});
+  const [when, setWhen] = useState(today);
+
+  if (completed) {
+    return (
+      <form action={action} className="mt-1 flex flex-wrap items-center gap-2">
+        <input type="hidden" name="id" value={id} />
+        <button
+          type="submit"
+          name="intent"
+          value="reopen"
+          onClick={(e) => { if (!confirm("Clear the completion date? The count toward privileges will stop.")) e.preventDefault(); }}
+          className="text-xs text-ink-faint hover:text-clay"
+        >
+          Clear completion date
+        </button>
+        {state.error && <p className="field-error">{state.error}</p>}
+        {state.ok && <p className="text-xs text-pine-dark">{state.ok}</p>}
+      </form>
+    );
+  }
+
+  return (
+    <form action={action} className="mt-2 space-y-2 rounded border border-rule bg-paper p-3">
+      <input type="hidden" name="id" value={id} />
+      <div className="flex flex-wrap items-end gap-2">
+        <div>
+          <label htmlFor={`complete-${id}`} className="field-label">Reproof completed on</label>
+          <input
+            id={`complete-${id}`} name="completedDate" type="date" required className="field-input"
+            value={when} max={today} onChange={(e) => setWhen(e.target.value)}
+          />
+        </div>
+        <SubmitButton variant="secondary" size="sm" pendingLabel="Saving…">Mark completed</SubmitButton>
+      </div>
+      <p className="text-xs text-ink-faint">
+        The count toward privileges of service starts from this day.
+        {running > 0 ? ` The ${running} restriction${running === 1 ? "" : "s"} still running under it will be lifted on the same day.` : ""}
+      </p>
+      {state.errors?.completedDate && <p className="field-error">{state.errors.completedDate}</p>}
+      {state.error && <p className="field-error">{state.error}</p>}
+      {state.ok && <p className="text-xs text-pine-dark">{state.ok}</p>}
     </form>
   );
 }

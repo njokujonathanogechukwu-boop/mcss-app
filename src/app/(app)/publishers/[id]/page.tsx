@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { privilegeCountStart, timeSince } from "@/lib/privilege-count";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { requirePermission } from "@/lib/auth";
@@ -224,10 +225,29 @@ export default async function PublisherPage({
                     {r.liftedDate ? `lifted ${formatDate(r.liftedDate)}` : "still running"}
                   </span>
                 )}
+                {r.kind === "REPROVED" && (
+                  <span className={`text-xs ${r.liftedDate ? "text-pine-dark" : "text-clay"}`}>
+                    {r.liftedDate ? `completed ${formatDate(r.liftedDate)}` : "not yet completed"}
+                  </span>
+                )}
                 {r.notes && <span className="text-xs text-ink-soft">{r.notes}</span>}
               </li>
             ))}
           </ul>
+          {(() => {
+            const c = privilegeCountStart(standing);
+            if (c.state === "counting") {
+              return (
+                <p className="mt-2 text-xs text-pine-dark">
+                  Count toward privileges of service: from {formatDate(c.since)} · {timeSince(c.since)}
+                </p>
+              );
+            }
+            if (c.state === "waiting") {
+              return <p className="mt-2 text-xs text-clay">Count toward privileges of service not started: {c.reason.toLowerCase()}.</p>;
+            }
+            return null;
+          })()}
         </Section>
       )}
 

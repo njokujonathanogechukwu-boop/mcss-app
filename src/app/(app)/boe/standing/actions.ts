@@ -368,3 +368,57 @@ export async function deleteCaseDocument(_prev: DocumentState, formData: FormDat
   revalidate(doc.standingRecord.publisherId);
   return { ok: `${doc.fileName} taken off the case file.` };
 }
+
+/**
+ * Marks a reproof as completed on a date — the day the brother's count toward
+ * privileges of service starts. Restrictions under it still running are lifted
+ * on the same day. "reopen" clears it again, for a date entered by mistake.
+ */
+export async function completeReproof(
+  _prev: StandingState,
+  formData: FormData,
+): Promise<StandingState> {
+  const auth = await guard("standing:write");
+  if (!auth.ok) return { error: auth.error };
+
+  const id = String(formData.get("id") ?? "");
+  const record = await prisma.standingRecord.findUnique({
+    where: { id },
+    include: {
+      publisher: { select: { id: true, firstName: true, lastName: true } },
+      restrictions: { select: { id: true, eventDate: true, liftedDate: true } },
+    },
+  });
+  if (!record || record.kind !== "REPROVED") return { error: "That reproof is no longer on file." };
+  const name = displayName(record.publisher);
+
+  if (formData.get("intent") === "reopen") {
+    await prisma.standingRecord.update({ where: { id: record.id }, data: { liftedDate: null } });
+    await recordAudit(auth.session.userId, "updated", "StandingRecord", record.id, `Cleared the completion date of the reproof of ${name}`);
+    revalidate(record.publisherId);
+    return { ok: `The reproof of ${name} is marked as not completed again.` };
+  }
+
+  const raw = String(formData.get("completedDate") ?? "");
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(raw) ? new Date(`${raw}T00:00:00.000Z`) : null;
+  if (!date || Number.isNaN(date.getTime())) return { errors: { completedDate: "Enter the date it was completed." } };
+  if (date < record.eventDate) {
+    return { errors: { completedDate: "It cannot be completed before the reproof was given." } };
+  }
+  if (date > new Date()) return { errors: { completedDate: "That date is in the future." } };
+  const running = record.restrictions.filter((r) => !r.liftedDate);
+  if (running.some((r) => r.eventDate > date)) {
+    return { errors: { completedDate: "A restriction under it was placed after that date." } };
+  }
+
+  await prisma.$transaction([
+    prisma.standingRecord.update({ where: { id: record.id }, data: { liftedDate: date } }),
+    ...running.map((r) => prisma.standingRecord.update({ where: { id: r.id }, data: { liftedDate: date } })),
+  ]);
+  await recordAudit(
+    auth.session.userId, "updated", "StandingRecord", record.id,
+    `Marked the reproof of ${name} completed${running.length ? `, lifting ${running.length} running restriction${running.length === 1 ? "" : "s"}` : ""}`,
+  );
+  revalidate(record.publisherId);
+  return { ok: `Reproof of ${name} marked completed. The count toward privileges starts from that day.` };
+}

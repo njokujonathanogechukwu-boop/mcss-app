@@ -9,14 +9,15 @@ import {
 import { PageHeader, Section, EmptyState } from "@/components/shell";
 import { Badge } from "@/components/ui";
 import { envelopeIndication } from "@/lib/standing-case";
+import { privilegeCountStart, timeSince } from "@/lib/privilege-count";
 import { CaseFile, EnvelopeIndication, type CaseDocument } from "./case-file";
 import {
-  StandingForm, AddRestrictionForm, LiftForm, CorrectForm, DeleteRecordButton,
+  StandingForm, AddRestrictionForm, LiftForm, CorrectForm, DeleteRecordButton, CompleteReproofForm,
 } from "./standing-forms";
 
 export const dynamic = "force-dynamic";
 
-type Person = { id: string; firstName: string; lastName: string; status: PublisherStatus };
+type Person = { id: string; firstName: string; lastName: string; status: PublisherStatus; gender: string; isBaptized: boolean };
 type Entry = StandingRecord & { publisher: Person; documents: CaseDocument[] };
 type Parent = Entry & { restrictions: Entry[] };
 
@@ -64,14 +65,14 @@ export default async function StandingPage() {
       // loose events of their own.
       where: { parentId: null },
       include: {
-        publisher: { select: { id: true, firstName: true, lastName: true, status: true } },
+        publisher: { select: { id: true, firstName: true, lastName: true, status: true, gender: true, isBaptized: true } },
         documents: {
           select: { id: true, fileName: true, size: true, createdAt: true },
           orderBy: [{ createdAt: "desc" }, { fileName: "asc" }],
         },
         restrictions: {
           include: {
-            publisher: { select: { id: true, firstName: true, lastName: true, status: true } },
+            publisher: { select: { id: true, firstName: true, lastName: true, status: true, gender: true, isBaptized: true } },
             documents: {
               select: { id: true, fileName: true, size: true, createdAt: true },
               orderBy: [{ createdAt: "desc" }, { fileName: "asc" }],
@@ -103,6 +104,13 @@ export default async function StandingPage() {
   // themselves come out in order of their most recent entry.
   const groups = [...byPublisher.values()].map((list) => ({ publisher: list[0].publisher, list }));
 
+  // Baptized brothers with a reproof or restrictions: from when their count
+  // toward privileges of service runs, or what it is still waiting on.
+  const counts = groups
+    .filter(({ publisher }) => publisher.gender === "MALE" && publisher.isBaptized)
+    .map(({ publisher, list }) => ({ publisher, count: privilegeCountStart(list.flatMap((r) => [r, ...r.restrictions])) }))
+    .filter((c) => c.count.state !== "none");
+
   return (
     <>
       <PageHeader
@@ -132,6 +140,30 @@ export default async function StandingPage() {
                   {r.notes && <p className="mt-1 text-xs text-ink">{r.notes}</p>}
                   {canWrite && <LiftForm id={r.id} today={today} />}
                 </div>
+              </li>
+            ))}
+          </ul>
+        </Section>
+      )}
+
+      {counts.length > 0 && (
+        <Section
+          title="Count toward privileges of service"
+          description="Baptized brothers with a reproof or restrictions on file. The count starts on the day the reproof was marked completed, or the restrictions were lifted, whichever is later."
+        >
+          <ul className="divide-y divide-rule rounded border border-rule bg-surface">
+            {counts.map(({ publisher, count }) => (
+              <li key={publisher.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 text-sm">
+                <Link href={`/publishers/${publisher.id}`} className="font-medium text-ink hover:text-pine hover:underline">
+                  {displayName(publisher)}
+                </Link>
+                {count.state === "counting" ? (
+                  <span className="text-xs text-pine-dark">
+                    Counting from {formatDate(count.since)} ({count.from === "reproof" ? "reproof completed" : "restrictions lifted"}) · {timeSince(count.since)}
+                  </span>
+                ) : count.state === "waiting" ? (
+                  <span className="text-xs text-clay">Not started · {count.reason.toLowerCase()}</span>
+                ) : null}
               </li>
             ))}
           </ul>
@@ -196,6 +228,11 @@ export default async function StandingPage() {
                               {r.announcedDate ? `announced ${formatDate(r.announcedDate)}` : "not announced"}
                             </span>
                           )}
+                          {r.kind === "REPROVED" && (
+                            <span className={`text-xs ${r.liftedDate ? "text-pine-dark" : "text-clay"}`}>
+                              {r.liftedDate ? `completed ${formatDate(r.liftedDate)}` : "not yet completed"}
+                            </span>
+                          )}
                           {r.kind === "RESTRICTION" && (
                             <span className={`text-xs ${r.liftedDate ? "text-pine-dark" : "text-clay"}`}>
                               {r.liftedDate ? `lifted ${formatDate(r.liftedDate)}` : "still running"}
@@ -218,6 +255,15 @@ export default async function StandingPage() {
                         {/* A restriction recorded before entries could carry one. */}
                         {r.kind === "RESTRICTION" && canWrite && !r.liftedDate && (
                           <LiftForm id={r.id} today={today} />
+                        )}
+
+                        {canWrite && r.kind === "REPROVED" && (
+                          <CompleteReproofForm
+                            id={r.id}
+                            today={today}
+                            completed={r.liftedDate ? formatDate(r.liftedDate) : null}
+                            running={r.restrictions.filter((x) => !x.liftedDate).length}
+                          />
                         )}
 
                         {r.restrictions.length > 0 && (
