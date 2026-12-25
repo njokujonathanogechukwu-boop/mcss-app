@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState, useTransition } from "react";
+import { useActionState, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { TextField, TextArea } from "@/components/fields";
 import { SubmitButton, Button } from "@/components/ui";
@@ -31,6 +31,11 @@ export function AnnouncementComposer({
   canApprove: boolean;
 }) {
   const [state, action] = useActionState<FormState, FormData>(saveAnnouncement, {});
+  // A button's own name/value does not reach the action; the choice goes in a hidden field.
+  const intent = useRef<HTMLInputElement>(null);
+  const choose = (value: "DRAFT" | "APPROVED") => {
+    if (intent.current) intent.current.value = value;
+  };
   const [title, setTitle] = useState(existing?.title ?? "");
   const [eventDate, setEventDate] = useState(existing?.eventDate ?? "");
   const [body, setBody] = useState(existing?.body ?? "");
@@ -106,14 +111,15 @@ export function AnnouncementComposer({
       </div>
 
       <input type="hidden" name="id" value={existing?.id ?? ""} />
+      <input type="hidden" name="intent" ref={intent} defaultValue="DRAFT" />
       <input type="hidden" name="aiDrafted" value={aiDrafted ? "true" : "false"} />
 
       <div className="flex flex-wrap items-center gap-2 border-t border-rule pt-5">
-        <SubmitButton name="intent" value="DRAFT" variant="secondary" pendingLabel="Saving…">
+        <SubmitButton onClick={() => choose("DRAFT")} variant="secondary" pendingLabel="Saving…">
           Save as draft
         </SubmitButton>
         {canApprove && (
-          <SubmitButton name="intent" value="APPROVED" pendingLabel="Approving…">
+          <SubmitButton onClick={() => choose("APPROVED")} pendingLabel="Approving…">
             {existing ? "Save and approve" : "Approve"}
           </SubmitButton>
         )}
