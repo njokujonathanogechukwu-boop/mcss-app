@@ -1,3 +1,4 @@
+import { displayName } from "@/lib/format";
 import { Fragment } from "react";
 import Link from "next/link";
 import { requirePermission } from "@/lib/auth";
@@ -80,7 +81,7 @@ export default async function PioneerReviewPage({
   const names = new Map(
     (await prisma.publisher.findMany({
       where: { id: { in: [...new Set([...plan.map((p) => p.publisherId), ...Object.keys(starts)])] } },
-      select: { id: true, firstName: true, lastName: true, pioneerStatus: true, status: true },
+      select: { id: true, firstName: true, middleName: true, lastName: true, pioneerStatus: true, status: true },
     })).map((p) => [p.id, p]),
   );
   const yearEnd = serviceYear * 12 + 8;
@@ -89,7 +90,7 @@ export default async function PioneerReviewPage({
       const p = names.get(id);
       return p && p.pioneerStatus === "REGULAR" && (p.status === "ACTIVE" || p.status === "IRREGULAR") && st.year * 12 + st.month > yearEnd;
     })
-    .map(([id, st]) => `${names.get(id)!.firstName} ${names.get(id)!.lastName} (from ${monthLabel(st.year, st.month)})`);
+    .map(([id, st]) => `${displayName(names.get(id)!)} (from ${monthLabel(st.year, st.month)})`);
   const LINE: Record<string, string> = { NONE: "publisher", AUXILIARY: "auxiliary pioneer", REGULAR: "regular pioneer", SPECIAL: "special pioneer" };
 
   const belowPace = rows.filter((r) => r.belowPace);
@@ -145,7 +146,7 @@ export default async function PioneerReviewPage({
               const p = names.get(c.publisherId);
               return (
                 <li key={c.id}>
-                  {p ? `${p.firstName} ${p.lastName}` : "A publisher"} · {monthLabel(c.year, c.month)}: counted as{" "}
+                  {p ? displayName(p) : "A publisher"} · {monthLabel(c.year, c.month)}: counted as{" "}
                   {LINE[c.from] ?? c.from}, should be {LINE[c.to]}
                 </li>
               );

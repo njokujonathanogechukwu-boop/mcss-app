@@ -23,7 +23,7 @@ export async function buildPrivileges(): Promise<Uint8Array> {
     include: {
       holders: {
         where: { endDate: null },
-        include: { publisher: { select: { firstName: true, lastName: true } } },
+        include: { publisher: { select: { firstName: true, middleName: true, lastName: true } } },
         orderBy: [{ startDate: "asc" }, { publisher: { lastName: "asc" } }],
       },
     },

@@ -301,7 +301,7 @@ export async function saveWeekHeader(_prev: SchoolState, formData: FormData): Pr
   const headingIds = Object.values(personIds).filter((value): value is string => Boolean(value));
   const headingRows = await prisma.publisher.findMany({
     where: { id: { in: headingIds } },
-    select: { id: true, firstName: true, lastName: true, gender: true, appointment: true },
+    select: { id: true, firstName: true, middleName: true, lastName: true, gender: true, appointment: true },
   });
   const headingById = new Map(headingRows.map((row) => [row.id, row]));
   if (personIds.chairmanId && headingById.get(personIds.chairmanId)?.appointment !== "ELDER") {
@@ -422,7 +422,7 @@ export async function savePart(_prev: SchoolState, formData: FormData): Promise<
   const [publisherRows, studentRows, readers] = await Promise.all([
     prisma.publisher.findMany({
       where: { id: { in: publisherIds } },
-      select: { id: true, firstName: true, lastName: true, gender: true, appointment: true },
+      select: { id: true, firstName: true, middleName: true, lastName: true, gender: true, appointment: true },
     }),
     prisma.schoolStudent.findMany({
       where: { id: { in: studentIds } },
@@ -814,7 +814,7 @@ export async function linkStudentToPublisher(_prev: SchoolState, formData: FormD
   if (!student) return { error: "That student is no longer on the roll." };
 
   const publisher = publisherId
-    ? await prisma.publisher.findUnique({ where: { id: publisherId }, select: { firstName: true, lastName: true } })
+    ? await prisma.publisher.findUnique({ where: { id: publisherId }, select: { firstName: true, middleName: true, lastName: true } })
     : null;
   if (publisherId && !publisher) return { errors: { publisherId: "That publisher record is no longer on file." } };
 
@@ -856,7 +856,7 @@ export async function addApprovedReader(_prev: SchoolState, formData: FormData):
 
   const publisher = await prisma.publisher.findUnique({
     where: { id: person.id },
-    select: { firstName: true, lastName: true, gender: true },
+    select: { firstName: true, middleName: true, lastName: true, gender: true },
   });
   if (!publisher) return { errors: { readerId: "That publisher record is no longer on file." } };
   if (publisher.gender !== "MALE") {
@@ -884,7 +884,7 @@ export async function removeApprovedReader(_prev: SchoolState, formData: FormDat
   const id = String(formData.get("id") ?? "");
   const publisher = await prisma.publisher.findUnique({
     where: { id },
-    select: { firstName: true, lastName: true },
+    select: { firstName: true, middleName: true, lastName: true },
   });
   if (!publisher) return { error: "That brother is not on the list." };
 
@@ -906,7 +906,7 @@ async function nameOfRef(ref: string): Promise<string | null> {
   const person = parsePersonRef(ref);
   if (!person) return null;
   const row = person.kind === "publisher"
-    ? await prisma.publisher.findUnique({ where: { id: person.id }, select: { firstName: true, lastName: true } })
+    ? await prisma.publisher.findUnique({ where: { id: person.id }, select: { firstName: true, middleName: true, lastName: true } })
     : await prisma.schoolStudent.findUnique({ where: { id: person.id }, select: { firstName: true, lastName: true } });
   return row ? displayName(row) : null;
 }

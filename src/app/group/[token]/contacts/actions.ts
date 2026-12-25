@@ -1,5 +1,6 @@
 "use server";
 
+import { displayName } from "@/lib/format";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { recordAudit } from "@/lib/auth";
@@ -24,7 +25,7 @@ export async function saveGroupContact(
 
   const publisher = await prisma.publisher.findFirst({
     where: { id: publisherId, groupId: group.id, status: { in: ["ACTIVE", "IRREGULAR", "INACTIVE"] } },
-    select: { id: true, firstName: true, lastName: true },
+    select: { id: true, firstName: true, middleName: true, lastName: true },
   });
   if (!publisher) return { publisherId, error: "That publisher is not in this group." };
 
@@ -50,7 +51,7 @@ export async function saveGroupContact(
   });
   await recordAudit(
     null, "updated", "Publisher", publisher.id,
-    `${groupTitle(group)} overseer updated the contact details of ${publisher.firstName} ${publisher.lastName} through the group link`,
+    `${groupTitle(group)} overseer updated the contact details of ${displayName(publisher)} through the group link`,
   );
   revalidatePath(`/group/${token}/contacts`);
   revalidatePath(`/publishers/${publisher.id}`);

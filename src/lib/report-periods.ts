@@ -1,3 +1,4 @@
+import { displayName } from "@/lib/format";
 import "server-only";
 import { prisma } from "@/lib/prisma";
 import { calendarMonth, reportingMonth } from "@/lib/service-year";
@@ -287,14 +288,14 @@ export async function lateReportDetails(
     select: {
       publisherId: true, year: true, month: true, outcome: true, pioneerStatusUsed: true,
       bibleStudies: true, hours: true, remarks: true, updatedAt: true,
-      publisher: { select: { firstName: true, lastName: true, group: { select: { number: true } } } },
+      publisher: { select: { firstName: true, middleName: true, lastName: true, group: { select: { number: true } } } },
     },
   });
   return rows
     .map((r) => ({
       key: reportKey(r.publisherId, r.year, r.month),
       publisherId: r.publisherId,
-      name: `${r.publisher.firstName} ${r.publisher.lastName}`,
+      name: displayName(r.publisher),
       group: r.publisher.group ? `Group ${r.publisher.group.number}` : null,
       year: r.year,
       month: r.month,

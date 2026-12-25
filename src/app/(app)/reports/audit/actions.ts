@@ -48,7 +48,7 @@ export async function auditFix(_prev: FixState, formData: FormData): Promise<Fix
 
   const publisher = await prisma.publisher.findUnique({
     where: { id: publisherId },
-    select: { firstName: true, lastName: true, pioneerStatus: true, status: true, groupId: true },
+    select: { firstName: true, middleName: true, lastName: true, pioneerStatus: true, status: true, groupId: true },
   });
   if (!publisher) return { error: "That publisher record no longer exists." };
   const name = displayName(publisher);

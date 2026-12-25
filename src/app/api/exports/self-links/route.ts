@@ -46,6 +46,7 @@ export async function GET(request: Request) {
     select: {
       id: true,
       firstName: true,
+      middleName: true,
       lastName: true,
       phone: true,
       group: { select: { number: true, name: true } },

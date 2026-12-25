@@ -2,7 +2,7 @@ import "server-only";
 import { prisma } from "@/lib/prisma";
 import { Prisma } from "@prisma/client";
 import { serviceYearMonths, serviceYearLabel } from "@/lib/service-year";
-import { formatDate, APPOINTMENT_LABELS, PIONEER_LABELS } from "@/lib/format";
+import { fullName, displayName, formatDate, APPOINTMENT_LABELS, PIONEER_LABELS } from "@/lib/format";
 import { newDoc, text, textRight, rule, band, INK, SOFT, PINE } from "@/lib/pdf/kit";
 import { getTemplate } from "@/lib/forms";
 import { fillS21, type S21FillData } from "@/lib/pdf/fill";
@@ -102,7 +102,7 @@ export async function buildS21Zip(
       ...(category ? CATEGORY_WHERE[category] : {}),
     },
     orderBy: [{ lastName: "asc" }, { firstName: "asc" }],
-    select: { id: true, firstName: true, lastName: true },
+    select: { id: true, firstName: true, middleName: true, lastName: true },
   });
   if (publishers.length === 0) return { zip: new Uint8Array(0), count: 0 };
 
@@ -114,7 +114,7 @@ export async function buildS21Zip(
 
   for (const p of publishers) {
     const bytes = await buildS21(p.id, serviceYear, template);
-    const base = `${p.firstName} ${p.lastName} - ${yearTag}`;
+    const base = `${displayName(p)} - ${yearTag}`;
     let name = `${base}.pdf`;
     for (let n = 2; used.has(name); n++) name = `${base} (${n}).pdf`;
     used.add(name);
@@ -146,7 +146,7 @@ async function s21FillData(publisher: PublisherWithGroup, serviceYear: number): 
     });
   }
   return {
-    name: `${publisher.firstName} ${publisher.lastName}`,
+    name: displayName(publisher),
     dateOfBirth: formatDate(publisher.dateOfBirth) === "—" ? "" : formatDate(publisher.dateOfBirth),
     baptismDate: formatDate(publisher.baptismDate) === "—" ? "" : formatDate(publisher.baptismDate),
     gender: publisher.gender,
@@ -208,7 +208,7 @@ async function drawS21(publisher: PublisherWithGroup, serviceYear: number): Prom
       text(doc, value || "—", x + 96, y - dy, { size: 9, bold: false, maxWidth: (R - L) / 2 - 104 });
     };
 
-    field(L, "Name", `${publisher.lastName}, ${publisher.firstName}`, 0);
+    field(L, "Name", fullName(publisher), 0);
     field(col2, "Service group", publisher.group ? `${publisher.group.number} — ${publisher.group.name}` : "Unassigned", 0);
     field(L, "Date of birth", formatDate(publisher.dateOfBirth), 15);
     field(col2, "Appointment", APPOINTMENT_LABELS[publisher.appointment], 15);
@@ -318,7 +318,7 @@ export async function buildS21FoldersZip(serviceYear: number): Promise<{ zip: Ui
   const publishers = await prisma.publisher.findMany({
     where: { status: { in: ["ACTIVE", "IRREGULAR", "INACTIVE"] } },
     orderBy: [{ lastName: "asc" }, { firstName: "asc" }],
-    select: { id: true, firstName: true, lastName: true, status: true, group: { select: { number: true, name: true } } },
+    select: { id: true, firstName: true, middleName: true, lastName: true, status: true, group: { select: { number: true, name: true } } },
   });
   if (publishers.length === 0) return { zip: new Uint8Array(0), count: 0 };
 
@@ -341,7 +341,7 @@ export async function buildS21FoldersZip(serviceYear: number): Promise<{ zip: Ui
             )
           : "No group";
     const bytes = await buildS21(p.id, serviceYear, template);
-    const base = `${folder}/${safeName(`${p.firstName} ${p.lastName}`)} - ${yearTag}`;
+    const base = `${folder}/${safeName(displayName(p))} - ${yearTag}`;
     let name = `${base}.pdf`;
     for (let n = 2; used.has(name); n++) name = `${base} (${n}).pdf`;
     used.add(name);

@@ -20,7 +20,7 @@ export async function GET(
 
   const publisher = await prisma.publisher.findUnique({
     where: { id },
-    select: { firstName: true, lastName: true },
+    select: { firstName: true, middleName: true, lastName: true },
   });
   if (!publisher) return new NextResponse("No such publisher.", { status: 404 });
 

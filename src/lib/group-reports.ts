@@ -172,6 +172,7 @@ export async function groupMonthRows(
     select: {
       id: true,
       firstName: true,
+      middleName: true,
       lastName: true,
       pioneerStatus: true,
       sinceDate: true,
@@ -284,7 +285,7 @@ export async function saveGroupReport(
 
   const publisher = await prisma.publisher.findFirst({
     where: { id: publisherId, groupId: group.id },
-    select: { id: true, firstName: true, lastName: true, pioneerStatus: true },
+    select: { id: true, firstName: true, middleName: true, lastName: true, pioneerStatus: true },
   });
   if (!publisher) {
     return { ok: false, error: "That publisher is not in your group." };

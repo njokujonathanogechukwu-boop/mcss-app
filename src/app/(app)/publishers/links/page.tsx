@@ -18,6 +18,7 @@ export default async function PublisherLinksPage() {
     select: {
       id: true,
       firstName: true,
+      middleName: true,
       lastName: true,
       group: { select: { number: true, name: true } },
     },

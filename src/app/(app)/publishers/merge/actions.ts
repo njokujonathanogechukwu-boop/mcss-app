@@ -1,5 +1,6 @@
 "use server";
 
+import { displayName } from "@/lib/format";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
@@ -73,7 +74,7 @@ export async function mergePublishers(_prev: MergeState, formData: FormData): Pr
 
     // Fill blanks on the kept record from the one going.
     const fill: Record<string, unknown> = {};
-    for (const key of ["dateOfBirth", "baptismDate", "phone", "email", "address", "emergencyContactName", "emergencyContactPhone", "groupId"] as const) {
+    for (const key of ["middleName", "dateOfBirth", "baptismDate", "phone", "email", "address", "emergencyContactName", "emergencyContactPhone", "groupId"] as const) {
       if (keep[key] === null && remove[key] !== null) fill[key] = remove[key];
     }
     if (!keep.isBaptized && remove.isBaptized) fill.isBaptized = true;
@@ -89,7 +90,7 @@ export async function mergePublishers(_prev: MergeState, formData: FormData): Pr
 
   await recordAudit(
     auth.session.userId, "merged", "Publisher", keepId,
-    `Merged ${remove.firstName} ${remove.lastName} into ${keep.firstName} ${keep.lastName}: ${moved} report(s) moved, ${dropped} duplicate month(s) dropped`,
+    `Merged ${displayName(remove)} into ${displayName(keep)}: ${moved} report(s) moved, ${dropped} duplicate month(s) dropped`,
   );
 
   revalidatePath("/publishers");

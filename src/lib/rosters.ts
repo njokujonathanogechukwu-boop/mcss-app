@@ -6,6 +6,7 @@ import { displayName, formatDate, APPOINTMENT_LABELS, PIONEER_LABELS, STATUS_LAB
 type Member = {
   id: string;
   firstName: string;
+  middleName?: string | null;
   lastName: string;
   appointment: string;
   pioneerStatus: string;

@@ -33,7 +33,7 @@ export async function assignmentFacts(): Promise<AssignmentFact[]> {
       slot: true,
       publisherId: true,
       studentId: true,
-      publisher: { select: { firstName: true, lastName: true, appointment: true } },
+      publisher: { select: { firstName: true, middleName: true, lastName: true, appointment: true } },
       student: { select: { firstName: true, lastName: true } },
       part: {
         select: {
@@ -350,9 +350,9 @@ export async function roleFacts(): Promise<RoleFact[]> {
       chairmanId: true,
       openingPrayerId: true,
       closingPrayerId: true,
-      chairman: { select: { firstName: true, lastName: true } },
-      openingPrayer: { select: { firstName: true, lastName: true } },
-      closingPrayer: { select: { firstName: true, lastName: true } },
+      chairman: { select: { firstName: true, middleName: true, lastName: true } },
+      openingPrayer: { select: { firstName: true, middleName: true, lastName: true } },
+      closingPrayer: { select: { firstName: true, middleName: true, lastName: true } },
     },
   });
 

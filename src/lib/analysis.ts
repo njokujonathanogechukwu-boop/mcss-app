@@ -1,3 +1,4 @@
+import { fullName } from "@/lib/format";
 import { prisma } from "@/lib/prisma";
 import { MONTH_NAMES, MONTH_SHORT, currentServiceYear, reportingMonth, serviceYearMonths } from "@/lib/service-year";
 
@@ -150,7 +151,7 @@ export async function analyse(from: Period, to: Period, groupId?: string | null)
     }),
     prisma.publisher.findMany({
       where: { ...(groupId ? { groupId } : {}) },
-      select: { id: true, firstName: true, lastName: true, status: true, pioneerStatus: true, groupId: true, group: { select: { number: true, name: true } } },
+      select: { id: true, firstName: true, middleName: true, lastName: true, status: true, pioneerStatus: true, groupId: true, group: { select: { number: true, name: true } } },
     }),
     prisma.serviceGroup.findMany({ where: { active: true }, orderBy: { number: "asc" }, select: { id: true, number: true, name: true } }),
   ]);
@@ -223,7 +224,7 @@ export async function analyse(from: Period, to: Period, groupId?: string | null)
     let row = perPublisher.get(pub.id);
     if (!row) {
       row = {
-        id: pub.id, name: `${pub.lastName}, ${pub.firstName}`,
+        id: pub.id, name: fullName(pub),
         group: pub.group ? `${pub.group.number}` : "—",
         standing: pub.pioneerStatus === "REGULAR" ? "RP" : pub.pioneerStatus === "SPECIAL" ? "SP" : "P",
         monthsOnFile: 0, monthsActive: 0, monthsDidNotPreach: 0, monthsNoReport: 0,

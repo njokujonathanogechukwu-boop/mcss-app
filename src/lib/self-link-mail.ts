@@ -50,7 +50,7 @@ export async function sendSelfLinkEmails(): Promise<SelfLinkMailSummary> {
   const [withEmail, withoutEmail] = await Promise.all([
     prisma.publisher.findMany({
       where: { status: { in: ["ACTIVE", "IRREGULAR"] }, email: { not: null } },
-      select: { id: true, firstName: true, lastName: true, email: true },
+      select: { id: true, firstName: true, middleName: true, lastName: true, email: true },
       orderBy: [{ lastName: "asc" }, { firstName: "asc" }],
     }),
     prisma.publisher.count({

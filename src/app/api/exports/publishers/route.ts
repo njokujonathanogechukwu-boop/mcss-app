@@ -48,6 +48,7 @@ export async function GET(request: Request) {
   const header = [
     "Last name",
     "First name",
+    "Middle name",
     "Gender",
     "Date of birth",
     "Baptized",
@@ -64,6 +65,7 @@ export async function GET(request: Request) {
   const rows = publishers.map((p) => [
     p.lastName,
     p.firstName,
+    p.middleName,
     GENDER[p.gender] ?? p.gender,
     day(p.dateOfBirth),
     p.isBaptized ? "Yes" : "No",

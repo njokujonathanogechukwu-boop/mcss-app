@@ -19,13 +19,13 @@ export default async function SettingsPage() {
 
   const [users, publishers, audit, templates] = await Promise.all([
     prisma.user.findMany({
-      include: { publisher: { select: { firstName: true, lastName: true } } },
+      include: { publisher: { select: { firstName: true, middleName: true, lastName: true } } },
       orderBy: [{ role: "asc" }, { name: "asc" }],
     }),
     prisma.publisher.findMany({
       where: { status: "ACTIVE" },
       orderBy: { lastName: "asc" },
-      select: { id: true, firstName: true, lastName: true },
+      select: { id: true, firstName: true, middleName: true, lastName: true },
     }),
     prisma.auditLog.findMany({
       include: { actor: { select: { name: true } } },

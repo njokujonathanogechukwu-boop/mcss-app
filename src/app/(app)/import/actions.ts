@@ -1,5 +1,6 @@
 "use server";
 
+import { displayName } from "@/lib/format";
 import { statusFacts, statusToStore } from "@/lib/pioneer-status";
 import { lockedReportKeys, reportKey } from "@/lib/report-periods";
 import { revalidatePath } from "next/cache";
@@ -62,12 +63,15 @@ async function analyse(csv: string) {
   const parsed = parseCsv(csv);
 
   const [existing, groups] = await Promise.all([
-    prisma.publisher.findMany({ select: { firstName: true, lastName: true } }),
+    prisma.publisher.findMany({ select: { firstName: true, middleName: true, lastName: true } }),
     prisma.serviceGroup.findMany({ select: { id: true, number: true, name: true } }),
   ]);
 
   const key = (f: string, l: string) => `${f.trim().toLowerCase()}|${l.trim().toLowerCase()}`;
-  const onFile = new Set(existing.map((p) => key(p.firstName, p.lastName)));
+  // On file with or without the middle name, which a sheet may run into the first.
+  const onFile = new Set(
+    existing.flatMap((p) => [key(p.firstName, p.lastName), key([p.firstName, p.middleName].filter(Boolean).join(" "), p.lastName)]),
+  );
   const seen = new Set<string>();
 
   const rows = parsed.rows.map((row) => {
@@ -132,6 +136,7 @@ export async function commitImport(
       prisma.publisher.create({
         data: {
           firstName: row.firstName,
+          middleName: row.middleName,
           lastName: row.lastName,
           gender: row.gender,
           dateOfBirth: row.dateOfBirth,
@@ -214,7 +219,7 @@ async function analyseReports(csv: string, options: ReportOptions) {
   }
 
   const publishers = await prisma.publisher.findMany({
-    select: { id: true, firstName: true, lastName: true },
+    select: { id: true, firstName: true, middleName: true, lastName: true },
   });
   type Pub = (typeof publishers)[number];
   const byId = new Map(publishers.map((p) => [p.id, p]));
@@ -243,7 +248,7 @@ async function analyseReports(csv: string, options: ReportOptions) {
     return {
       ...r,
       publisherId: publisher?.id ?? null,
-      publisherName: publisher ? `${publisher.firstName} ${publisher.lastName}` : null,
+      publisherName: publisher ? displayName(publisher) : null,
       ambiguous,
       existing: false,
     };
@@ -420,7 +425,7 @@ export type CardImportState = {
 
 async function resolveCards(cards: S21Card[]): Promise<CardImportRow[]> {
   const publishers = await prisma.publisher.findMany({
-    select: { id: true, firstName: true, lastName: true },
+    select: { id: true, firstName: true, middleName: true, lastName: true },
   });
 
   const rows: CardImportRow[] = cards.map((c) => {
@@ -442,7 +447,7 @@ async function resolveCards(cards: S21Card[]): Promise<CardImportRow[]> {
       problems: [...c.problems],
       scanned: c.scanned === true,
       publisherId: match.publisher?.id ?? null,
-      publisherName: match.publisher ? `${match.publisher.firstName} ${match.publisher.lastName}` : null,
+      publisherName: match.publisher ? displayName(match.publisher) : null,
       ambiguous: match.ambiguous,
       existingMonths: 0,
     };

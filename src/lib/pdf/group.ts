@@ -1,7 +1,7 @@
 import "server-only";
 import { prisma } from "@/lib/prisma";
 import { serviceYearMonths, serviceYearLabel } from "@/lib/service-year";
-import { formatDate, APPOINTMENT_LABELS } from "@/lib/format";
+import { fullName, displayName, formatDate, APPOINTMENT_LABELS } from "@/lib/format";
 import { newDoc, text, textRight, rule, band, INK, SOFT, PINE } from "@/lib/pdf/kit";
 
 /** Field service analysis for one group across a service year. */
@@ -31,8 +31,8 @@ export async function buildGroupAnalysis(groupId: string, serviceYear: number): 
   text(doc, `Group ${group.number} — ${group.name}`, L, y, { size: 15, bold: true });
   textRight(doc, `Service year ${serviceYearLabel(serviceYear)}`, R, y, { size: 10, color: PINE, bold: true });
   y -= 14;
-  const overseer = group.overseer ? `${group.overseer.firstName} ${group.overseer.lastName}` : "not assigned";
-  const assistant = group.assistant ? `${group.assistant.firstName} ${group.assistant.lastName}` : "not assigned";
+  const overseer = group.overseer ? displayName(group.overseer) : "not assigned";
+  const assistant = group.assistant ? displayName(group.assistant) : "not assigned";
   text(doc, `Overseer: ${overseer}   ·   Assistant: ${assistant}   ·   ${group.members.length} publishers`, L, y, {
     size: 8.5, color: SOFT,
   });
@@ -54,7 +54,7 @@ export async function buildGroupAnalysis(groupId: string, serviceYear: number): 
   y -= 14;
 
   for (const member of group.members) {
-    text(doc, `${member.lastName}, ${member.firstName}`, L, y, { size: 8, maxWidth: nameW - 56 });
+    text(doc, fullName(member), L, y, { size: 8, maxWidth: nameW - 56 });
     text(doc, APPOINTMENT_LABELS[member.appointment] === "Publisher" ? "" : APPOINTMENT_LABELS[member.appointment],
       L + nameW - 54, y, { size: 6.5, color: SOFT, maxWidth: 50 });
 

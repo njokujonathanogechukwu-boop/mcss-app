@@ -49,7 +49,7 @@ export default async function GroupPage({
     prisma.publisher.findMany({
       where: { appointment: { in: ["ELDER", "MINISTERIAL_SERVANT"] }, status: "ACTIVE" },
       orderBy: [{ lastName: "asc" }],
-      select: { id: true, firstName: true, lastName: true, appointment: true },
+      select: { id: true, firstName: true, middleName: true, lastName: true, appointment: true },
     }),
     // The groups list's own order, by number.
     prisma.serviceGroup.findMany({

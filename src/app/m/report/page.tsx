@@ -1,3 +1,4 @@
+import { displayName } from "@/lib/format";
 import { prisma } from "@/lib/prisma";
 import { requirePermission } from "@/lib/auth";
 import { reportingMonth, monthLabel } from "@/lib/service-year";
@@ -17,6 +18,7 @@ export default async function MobileReportPage() {
     select: {
       id: true,
       firstName: true,
+      middleName: true,
       lastName: true,
       pioneerStatus: true,
       group: { select: { number: true, name: true } },
@@ -34,7 +36,7 @@ export default async function MobileReportPage() {
     const r = p.reports[0];
     return {
       id: p.id,
-      name: `${p.firstName} ${p.lastName}`,
+      name: displayName(p),
       group: p.group ? `${p.group.number} — ${p.group.name}` : null,
       isPioneer: (() => {
         const status = statusForMonth(facts.get(p.id)!, year, month);

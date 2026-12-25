@@ -27,7 +27,7 @@ export default async function GroupsPage() {
     prisma.publisher.findMany({
       where: { appointment: { in: ["ELDER", "MINISTERIAL_SERVANT"] }, status: "ACTIVE" },
       orderBy: [{ lastName: "asc" }],
-      select: { id: true, firstName: true, lastName: true, appointment: true },
+      select: { id: true, firstName: true, middleName: true, lastName: true, appointment: true },
     }),
   ]);
 

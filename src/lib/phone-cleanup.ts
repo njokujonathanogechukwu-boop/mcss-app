@@ -38,7 +38,7 @@ export async function planPhoneCleanup(): Promise<PhoneCleanup> {
   const [publishers, students, bookings] = await Promise.all([
     prisma.publisher.findMany({
       where: { OR: [{ phone: { not: null } }, { emergencyContactPhone: { not: null } }] },
-      select: { id: true, firstName: true, lastName: true, phone: true, emergencyContactPhone: true },
+      select: { id: true, firstName: true, middleName: true, lastName: true, phone: true, emergencyContactPhone: true },
     }),
     prisma.schoolStudent.findMany({
       where: { OR: [{ phone: { not: null } }, { guardianPhone: { not: null } }] },

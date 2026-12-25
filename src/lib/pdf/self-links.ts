@@ -66,6 +66,7 @@ export async function buildSelfLinksSheet(): Promise<Uint8Array> {
     select: {
       id: true,
       firstName: true,
+      middleName: true,
       lastName: true,
       group: { select: { number: true, name: true } },
     },

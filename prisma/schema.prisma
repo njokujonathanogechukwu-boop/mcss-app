@@ -214,9 +214,10 @@ model ServiceGroup {
 }
 
 model Publisher {
-  id        String @id @default(cuid())
-  firstName String
-  lastName  String
+  id         String  @id @default(cuid())
+  firstName  String
+  middleName String?
+  lastName   String
 
   gender      Gender
   dateOfBirth DateTime?

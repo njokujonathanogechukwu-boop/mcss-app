@@ -64,7 +64,7 @@ export async function saveRecordFix(_prev: RecordFixState, formData: FormData): 
   const publisher = await prisma.publisher.findUnique({
     where: { id: input.publisherId },
     select: {
-      id: true, firstName: true, lastName: true, groupId: true, pioneerStatus: true,
+      id: true, firstName: true, middleName: true, lastName: true, groupId: true, pioneerStatus: true,
       dateOfBirth: true, baptismDate: true, phone: true, email: true, address: true,
       emergencyContactName: true, emergencyContactPhone: true,
     },

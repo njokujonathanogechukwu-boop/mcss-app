@@ -48,7 +48,7 @@ export async function s10Figures(serviceYear: number): Promise<S10Figures> {
   const people = ids.length
     ? await prisma.publisher.findMany({
         where: { id: { in: ids } },
-        select: { id: true, firstName: true, lastName: true },
+        select: { id: true, firstName: true, middleName: true, lastName: true },
       })
     : [];
   const nameOf = new Map(people.map((p) => [p.id, displayName(p)]));

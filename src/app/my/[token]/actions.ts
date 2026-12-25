@@ -1,5 +1,6 @@
 "use server";
 
+import { displayName } from "@/lib/format";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { recordAudit } from "@/lib/auth";
@@ -14,7 +15,7 @@ export async function updateMyDetails(
 ): Promise<SelfState> {
   const publisher = await prisma.publisher.findUnique({
     where: { selfToken: token },
-    select: { id: true, firstName: true, lastName: true },
+    select: { id: true, firstName: true, middleName: true, lastName: true },
   });
   if (!publisher) {
     return { errors: { _form: "This link is no longer valid. Please ask the secretary for a new one." } };
@@ -29,7 +30,7 @@ export async function updateMyDetails(
     "self-update",
     "Publisher",
     publisher.id,
-    `${publisher.firstName} ${publisher.lastName} updated their own bio-data through their personal link.`,
+    `${displayName(publisher)} updated their own bio-data through their personal link.`,
   );
 
   revalidatePath("/publishers");

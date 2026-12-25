@@ -2,7 +2,7 @@ import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { requirePermission } from "@/lib/auth";
 import { can } from "@/lib/rbac";
-import { formatDate } from "@/lib/format";
+import { fullName, displayName, formatDate } from "@/lib/format";
 import { PageHeader, Section, EmptyState, DataTable, Th, Td } from "@/components/shell";
 import { Button } from "@/components/ui";
 import { AssignForm, NewPrivilegeForm, ROLE_LABELS } from "./forms";
@@ -30,7 +30,7 @@ export default async function PrivilegesPage() {
       include: {
         holders: {
           where: { endDate: null },
-          include: { publisher: { select: { id: true, firstName: true, lastName: true, status: true } } },
+          include: { publisher: { select: { id: true, firstName: true, middleName: true, lastName: true, status: true } } },
           orderBy: [{ startDate: "asc" }, { publisher: { lastName: "asc" } }],
         },
       },
@@ -38,7 +38,7 @@ export default async function PrivilegesPage() {
     prisma.publisher.findMany({
       where: { status: { in: ["ACTIVE", "IRREGULAR"] } },
       orderBy: [{ lastName: "asc" }, { firstName: "asc" }],
-      select: { id: true, firstName: true, lastName: true },
+      select: { id: true, firstName: true, middleName: true, lastName: true },
     }),
   ]);
 
@@ -92,7 +92,7 @@ export default async function PrivilegesPage() {
                               <li key={h.id} className="flex items-center gap-1.5">
                                 <Link
                                   href={`/publishers/${h.publisher.id}`}
-                                  title={`${h.publisher.firstName} ${h.publisher.lastName}${h.startDate ? ` · since ${formatDate(h.startDate)}` : ""}${h.notes ? ` · ${h.notes}` : ""}`}
+                                  title={`${displayName(h.publisher)}${h.startDate ? ` · since ${formatDate(h.startDate)}` : ""}${h.notes ? ` · ${h.notes}` : ""}`}
                                   className={`hover:text-pine hover:underline ${h.publisher.status === "ACTIVE" ? "text-ink" : "text-ink-faint line-through"}`}
                                 >
                                   {shortName(h.publisher)}
@@ -100,7 +100,7 @@ export default async function PrivilegesPage() {
                                 {canWrite && (
                                   <form action={endAssignment}>
                                     <input type="hidden" name="id" value={h.id} />
-                                    <button className="text-xxs text-ink-faint hover:text-clay" aria-label={`End ${d.name} for ${h.publisher.firstName} ${h.publisher.lastName}`} title="End this assignment">×</button>
+                                    <button className="text-xxs text-ink-faint hover:text-clay" aria-label={`End ${d.name} for ${displayName(h.publisher)}`} title="End this assignment">×</button>
                                   </form>
                                 )}
                               </li>
@@ -133,7 +133,7 @@ export default async function PrivilegesPage() {
             ) : (
               <AssignForm
                 departments={departments.map((d) => ({ id: d.id, name: d.name }))}
-                publishers={publishers.map((p) => ({ id: p.id, name: `${p.lastName}, ${p.firstName}` }))}
+                publishers={publishers.map((p) => ({ id: p.id, name: fullName(p) }))}
               />
             )}
           </Section>

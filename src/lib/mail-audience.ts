@@ -39,7 +39,7 @@ async function publishersWithMail(groupId?: string | null) {
   const [withEmail, withoutEmail] = await Promise.all([
     prisma.publisher.findMany({
       where: { ...where, email: { not: null } },
-      select: { firstName: true, lastName: true, email: true },
+      select: { firstName: true, middleName: true, lastName: true, email: true },
       orderBy: [{ lastName: "asc" }, { firstName: "asc" }],
     }),
     prisma.publisher.count({ where: { ...where, email: null } }),

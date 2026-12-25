@@ -32,6 +32,7 @@ export async function loadCase(recordId: string): Promise<CaseFile | null> {
       publisher: {
         select: {
           firstName: true,
+          middleName: true,
           lastName: true,
           gender: true,
           dateOfBirth: true,

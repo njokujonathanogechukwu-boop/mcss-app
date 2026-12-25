@@ -48,7 +48,7 @@ export async function recordStanding(
   const { publisherId, kind, eventDate, announcedDate, notes } = parsed.data;
   const publisher = await prisma.publisher.findUnique({
     where: { id: publisherId },
-    select: { firstName: true, lastName: true },
+    select: { firstName: true, middleName: true, lastName: true },
   });
   if (!publisher) return { error: "That publisher record no longer exists." };
 
@@ -105,7 +105,7 @@ export async function addRestriction(
       id: true,
       kind: true,
       publisherId: true,
-      publisher: { select: { firstName: true, lastName: true } },
+      publisher: { select: { firstName: true, middleName: true, lastName: true } },
     },
   });
   if (!parent) return { error: "That entry is no longer on file." };
@@ -153,7 +153,7 @@ export async function liftRestriction(
 
   const record = await prisma.standingRecord.findUnique({
     where: { id: parsed.data.id },
-    include: { publisher: { select: { id: true, firstName: true, lastName: true } } },
+    include: { publisher: { select: { id: true, firstName: true, middleName: true, lastName: true } } },
   });
   if (!record || record.kind !== "RESTRICTION") {
     return { error: "That restriction is no longer on file." };
@@ -281,7 +281,7 @@ export async function uploadCaseDocuments(
   const recordId = String(formData.get("recordId"));
   const record = await prisma.standingRecord.findUnique({
     where: { id: recordId },
-    include: { publisher: { select: { id: true, firstName: true, lastName: true } } },
+    include: { publisher: { select: { id: true, firstName: true, middleName: true, lastName: true } } },
   });
   if (!record) return { error: "That entry is no longer on file." };
 
@@ -354,7 +354,7 @@ export async function deleteCaseDocument(_prev: DocumentState, formData: FormDat
   const doc = await prisma.standingDocument.findUnique({
     where: { id },
     include: {
-      standingRecord: { select: { publisherId: true, publisher: { select: { firstName: true, lastName: true } } } },
+      standingRecord: { select: { publisherId: true, publisher: { select: { firstName: true, middleName: true, lastName: true } } } },
     },
   });
   if (!doc) return { error: "That document is no longer on file." };
@@ -385,7 +385,7 @@ export async function completeReproof(
   const record = await prisma.standingRecord.findUnique({
     where: { id },
     include: {
-      publisher: { select: { id: true, firstName: true, lastName: true } },
+      publisher: { select: { id: true, firstName: true, middleName: true, lastName: true } },
       restrictions: { select: { id: true, eventDate: true, liftedDate: true } },
     },
   });

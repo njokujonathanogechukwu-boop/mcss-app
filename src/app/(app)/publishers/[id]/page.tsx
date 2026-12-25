@@ -9,7 +9,7 @@ import { loadPioneerStarts, loadServicePeriods } from "@/lib/pioneer-review";
 import {
   currentServiceYear, serviceYearMonths, serviceYearLabel, serviceYearOptions, monthLabel,
 } from "@/lib/service-year";
-import {
+import { fullName,
   displayName, formatDate, APPOINTMENT_LABELS, PIONEER_LABELS, STATUS_LABELS, reportsHours, REMOVAL_STATUSES, isRemoval,
   STANDING_LABELS, STANDING_TONE,
 } from "@/lib/format";
@@ -63,7 +63,7 @@ export default async function PublisherPage({
   const others = can(user.role, "publisher:delete")
     ? await prisma.publisher.findMany({
         where: { id: { not: id } },
-        select: { id: true, firstName: true, lastName: true, group: { select: { number: true } } },
+        select: { id: true, firstName: true, middleName: true, lastName: true, group: { select: { number: true } } },
         orderBy: [{ lastName: "asc" }, { firstName: "asc" }],
       })
     : [];
@@ -85,7 +85,7 @@ export default async function PublisherPage({
     // The publishers list's own order, surname then first name.
     prisma.publisher.findMany({
       where: seesRemovals ? undefined : { status: { notIn: [...REMOVAL_STATUSES] } },
-      select: { id: true, firstName: true, lastName: true },
+      select: { id: true, firstName: true, middleName: true, lastName: true },
       orderBy: [{ lastName: "asc" }, { firstName: "asc" }, { id: "asc" }],
     }),
   ]);
@@ -384,7 +384,7 @@ export default async function PublisherPage({
               className="max-w-xs"
               options={others.map((o) => ({
                 value: o.id,
-                label: `${o.lastName}, ${o.firstName}${o.group ? ` (Group ${o.group.number})` : ""}`,
+                label: `${fullName(o)}${o.group ? ` (Group ${o.group.number})` : ""}`,
               }))}
             />
             <Button type="submit" variant="secondary" size="sm">Compare</Button>

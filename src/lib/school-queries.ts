@@ -19,15 +19,15 @@ const ROLL: PublisherStatus[] = ["ACTIVE", "IRREGULAR"];
 
 export const weekInclude = {
   period: true,
-  chairman: { select: { firstName: true, lastName: true } },
-  openingPrayer: { select: { firstName: true, lastName: true } },
-  closingPrayer: { select: { firstName: true, lastName: true } },
+  chairman: { select: { firstName: true, middleName: true, lastName: true } },
+  openingPrayer: { select: { firstName: true, middleName: true, lastName: true } },
+  closingPrayer: { select: { firstName: true, middleName: true, lastName: true } },
   parts: {
     orderBy: { position: "asc" as const },
     include: {
       assignments: {
         include: {
-          publisher: { select: { firstName: true, lastName: true } },
+          publisher: { select: { firstName: true, middleName: true, lastName: true } },
           student: { select: { firstName: true, lastName: true } },
         },
       },
@@ -80,7 +80,7 @@ export async function loadPeriods() {
           cancelled: true,
           cancelledReason: true,
           note: true,
-          chairman: { select: { firstName: true, lastName: true } },
+          chairman: { select: { firstName: true, middleName: true, lastName: true } },
           parts: {
             select: { slots: true, assignments: { select: { id: true } } },
           },
@@ -107,7 +107,7 @@ export async function loadPeriod(id: string): Promise<PeriodRow | null> {
           cancelled: true,
           cancelledReason: true,
           note: true,
-          chairman: { select: { firstName: true, lastName: true } },
+          chairman: { select: { firstName: true, middleName: true, lastName: true } },
           parts: {
             select: { slots: true, assignments: { select: { id: true } } },
           },
@@ -153,7 +153,7 @@ export async function periodTally(periodId: string): Promise<TallyEntry[]> {
       slot: true,
       publisherId: true,
       studentId: true,
-      publisher: { select: { firstName: true, lastName: true } },
+      publisher: { select: { firstName: true, middleName: true, lastName: true } },
       student: { select: { firstName: true, lastName: true } },
       part: {
         select: {
@@ -233,8 +233,8 @@ export async function loadStudents() {
   return prisma.schoolStudent.findMany({
     orderBy: [{ active: "desc" }, { lastName: "asc" }, { firstName: "asc" }],
     include: {
-      conductor: { select: { firstName: true, lastName: true } },
-      publisher: { select: { id: true, firstName: true, lastName: true } },
+      conductor: { select: { firstName: true, middleName: true, lastName: true } },
+      publisher: { select: { id: true, firstName: true, middleName: true, lastName: true } },
       _count: { select: { assignments: true } },
     },
   });
@@ -244,8 +244,8 @@ export async function loadStudent(id: string) {
   return prisma.schoolStudent.findUnique({
     where: { id },
     include: {
-      conductor: { select: { id: true, firstName: true, lastName: true } },
-      publisher: { select: { id: true, firstName: true, lastName: true } },
+      conductor: { select: { id: true, firstName: true, middleName: true, lastName: true } },
+      publisher: { select: { id: true, firstName: true, middleName: true, lastName: true } },
       assignments: {
         orderBy: { part: { week: { weekOf: "desc" } } },
         include: {
@@ -306,6 +306,7 @@ export async function rollForSchool(filter?: { q?: string; groupId?: string }) {
     select: {
       id: true,
       firstName: true,
+      middleName: true,
       lastName: true,
       gender: true,
       appointment: true,
@@ -340,7 +341,7 @@ export async function approvedReaders() {
   if (ids.size === 0) return [];
   return prisma.publisher.findMany({
     where: { id: { in: [...ids] } },
-    select: { id: true, firstName: true, lastName: true, appointment: true },
+    select: { id: true, firstName: true, middleName: true, lastName: true, appointment: true },
     orderBy: [{ lastName: "asc" }, { firstName: "asc" }],
   });
 }
@@ -407,7 +408,7 @@ export async function loadPools(): Promise<SchoolPools> {
   const [publishers, students, readers, restricted, families] = await Promise.all([
     prisma.publisher.findMany({
       where: { status: { in: ROLL } },
-      select: { id: true, firstName: true, lastName: true, gender: true, appointment: true },
+      select: { id: true, firstName: true, middleName: true, lastName: true, gender: true, appointment: true },
       orderBy: [{ lastName: "asc" }, { firstName: "asc" }],
     }),
     prisma.schoolStudent.findMany({
@@ -465,7 +466,7 @@ export async function rotationRoll(): Promise<RollEntry[]> {
   const [publishers, students, restricted] = await Promise.all([
     prisma.publisher.findMany({
       where: { status: { in: ROLL } },
-      select: { id: true, firstName: true, lastName: true, appointment: true },
+      select: { id: true, firstName: true, middleName: true, lastName: true, appointment: true },
       orderBy: [{ lastName: "asc" }, { firstName: "asc" }],
     }),
     prisma.schoolStudent.findMany({
@@ -528,7 +529,7 @@ export type PersonMatch = { key: string; name: string };
  */
 export async function personIndex(): Promise<Map<string, PersonMatch>> {
   const [publishers, students] = await Promise.all([
-    prisma.publisher.findMany({ select: { id: true, firstName: true, lastName: true } }),
+    prisma.publisher.findMany({ select: { id: true, firstName: true, middleName: true, lastName: true } }),
     prisma.schoolStudent.findMany({ select: { id: true, firstName: true, lastName: true } }),
   ]);
 
@@ -538,6 +539,8 @@ export async function personIndex(): Promise<Map<string, PersonMatch>> {
       if (form && !index.has(form)) index.set(form, { key, name });
     }
   };
+  // Names in full first, so a shortened form never takes the place of one.
+  for (const p of publishers) if (p.middleName) add(personRef("publisher", p.id), displayName(p), `${p.firstName} ${p.middleName}`, p.lastName);
   for (const p of publishers) add(personRef("publisher", p.id), displayName(p), p.firstName, p.lastName);
   for (const s of students) add(personRef("student", s.id), displayName(s), s.firstName, s.lastName);
   return index;

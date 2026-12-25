@@ -1,3 +1,4 @@
+import { displayName } from "@/lib/format";
 import "server-only";
 import { prisma } from "@/lib/prisma";
 import { MONTH_SHORT, monthLabel } from "@/lib/service-year";
@@ -104,7 +105,7 @@ export async function auditMonth(year: number, month: number, back = 6): Promise
     }),
     prisma.publisher.findMany({
       select: {
-        id: true, firstName: true, lastName: true, status: true, pioneerStatus: true,
+        id: true, firstName: true, middleName: true, lastName: true, status: true, pioneerStatus: true,
         group: { select: { number: true } },
       },
     }),
@@ -227,7 +228,7 @@ export async function auditMonth(year: number, month: number, back = 6): Promise
 
     return {
       publisherId: p.id,
-      name: `${p.firstName} ${p.lastName}`,
+      name: displayName(p),
       group: p.group?.number ?? null,
       publisherStatus: p.status,
       report,

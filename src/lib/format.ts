@@ -1,9 +1,13 @@
-export function fullName(p: { firstName: string; lastName: string }) {
-  return `${p.lastName}, ${p.firstName}`;
+type Named = { firstName: string; middleName?: string | null; lastName: string };
+
+/** "Last, First Middle", for lists sorted by surname. */
+export function fullName(p: Named) {
+  return `${p.lastName}, ${[p.firstName, p.middleName].filter(Boolean).join(" ")}`;
 }
 
-export function displayName(p: { firstName: string; lastName: string }) {
-  return `${p.firstName} ${p.lastName}`;
+/** "First Middle Last"; the middle name only when the record has one. */
+export function displayName(p: Named) {
+  return [p.firstName, p.middleName, p.lastName].filter(Boolean).join(" ");
 }
 
 export function formatDate(value: Date | string | null | undefined) {

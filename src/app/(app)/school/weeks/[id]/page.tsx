@@ -87,7 +87,7 @@ export default async function WeekPage({ params }: { params: Promise<{ id: strin
     ["CLOSING_PRAYER", week.closingPrayerId, week.closingPrayer],
   ] as const)
     .filter(
-      (entry): entry is readonly [WeekRole, string, { firstName: string; lastName: string }] =>
+      (entry): entry is readonly [WeekRole, string, { firstName: string; middleName: string | null; lastName: string }] =>
         Boolean(entry[1] && entry[2]),
     )
     .map(([role, id, person]) => ({ key: personRef("publisher", id), name: displayName(person), role }));

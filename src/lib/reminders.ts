@@ -184,6 +184,7 @@ export async function gatherReminders(year: number, month: number): Promise<Remi
       select: {
         id: true,
         firstName: true,
+        middleName: true,
         lastName: true,
         groupId: true,
         sinceDate: true,
@@ -193,8 +194,8 @@ export async function gatherReminders(year: number, month: number): Promise<Remi
           select: {
             number: true,
             name: true,
-            overseer: { select: { firstName: true, lastName: true, gender: true, phone: true, email: true } },
-            assistant: { select: { firstName: true, lastName: true, gender: true, phone: true, email: true } },
+            overseer: { select: { firstName: true, middleName: true, lastName: true, gender: true, phone: true, email: true } },
+            assistant: { select: { firstName: true, middleName: true, lastName: true, gender: true, phone: true, email: true } },
           },
         },
         createdAt: true,
@@ -210,14 +211,15 @@ export async function gatherReminders(year: number, month: number): Promise<Remi
       where: { status: "INACTIVE" },
       select: {
         firstName: true,
+        middleName: true,
         lastName: true,
         groupId: true,
         group: {
           select: {
             number: true,
             name: true,
-            overseer: { select: { firstName: true, lastName: true, gender: true, phone: true, email: true } },
-            assistant: { select: { firstName: true, lastName: true, gender: true, phone: true, email: true } },
+            overseer: { select: { firstName: true, middleName: true, lastName: true, gender: true, phone: true, email: true } },
+            assistant: { select: { firstName: true, middleName: true, lastName: true, gender: true, phone: true, email: true } },
           },
         },
         reports: {

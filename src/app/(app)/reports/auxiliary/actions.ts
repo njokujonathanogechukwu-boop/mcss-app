@@ -51,7 +51,7 @@ export async function recordApproval(_prev: FormState, formData: FormData): Prom
 
   const publisher = await prisma.publisher.findUnique({
     where: { id: publisherId },
-    select: { firstName: true, lastName: true },
+    select: { firstName: true, middleName: true, lastName: true },
   });
   if (!publisher) return { error: "That publisher record no longer exists." };
 
@@ -90,7 +90,7 @@ export async function announceAux(_prev: FormState, formData: FormData): Promise
 
   const approvals = await prisma.auxiliaryPioneer.findMany({
     where: { announcedAt: null },
-    include: { publisher: { select: { firstName: true, lastName: true } } },
+    include: { publisher: { select: { firstName: true, middleName: true, lastName: true } } },
     orderBy: [{ publisher: { lastName: "asc" } }, { publisher: { firstName: "asc" } }],
   });
   const due = approvals.filter((a) => auxCovers(a, year, month));
@@ -191,7 +191,7 @@ export async function editApproval(_prev: FormState, formData: FormData): Promis
 
   const approval = await prisma.auxiliaryPioneer.findUnique({
     where: { id },
-    include: { publisher: { select: { firstName: true, lastName: true } } },
+    include: { publisher: { select: { firstName: true, middleName: true, lastName: true } } },
   });
   if (!approval) return { error: "That application is no longer on file." };
 

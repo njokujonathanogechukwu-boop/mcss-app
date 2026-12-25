@@ -1,7 +1,7 @@
 import "server-only";
 import ExcelJS from "exceljs";
 import { prisma } from "@/lib/prisma";
-import { formatDate } from "@/lib/format";
+import { displayName, formatDate } from "@/lib/format";
 import type { CircuitOverseer } from "@/lib/circuit-overseer";
 import { newDoc, text, textRight, rule, band, wrap, INK, SOFT, PINE } from "@/lib/pdf/kit";
 
@@ -26,7 +26,7 @@ export async function loadEmergencyContacts(groupId?: string | null): Promise<Gr
     where: { status: { in: ["ACTIVE", "IRREGULAR", "INACTIVE"] }, ...(groupId ? { groupId } : {}) },
     orderBy: [{ lastName: "asc" }, { firstName: "asc" }],
     select: {
-      firstName: true, lastName: true, status: true, phone: true, email: true, address: true,
+      firstName: true, middleName: true, lastName: true, status: true, phone: true, email: true, address: true,
       emergencyContactName: true, emergencyContactPhone: true,
       group: { select: { number: true, name: true } },
     },
@@ -43,7 +43,7 @@ export async function loadEmergencyContacts(groupId?: string | null): Promise<Gr
       });
     }
     groups.get(key)!.people.push({
-      name: `${r.firstName} ${r.lastName}`,
+      name: displayName(r),
       phone: [r.phone, r.email].filter(Boolean).join(" · "),
       address: r.address ?? "",
       emergencyName: r.emergencyContactName ?? "",

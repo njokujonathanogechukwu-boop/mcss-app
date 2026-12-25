@@ -30,7 +30,7 @@ export async function savePioneerStart(_prev: StartState, formData: FormData): P
 
   const publisher = await prisma.publisher.findUnique({
     where: { id: publisherId },
-    select: { firstName: true, lastName: true, pioneerStatus: true },
+    select: { firstName: true, middleName: true, lastName: true, pioneerStatus: true },
   });
   if (!publisher) return { error: "That publisher is no longer on file." };
 
@@ -107,7 +107,7 @@ export async function endPioneerService(_prev: StartState, formData: FormData): 
 
   const publisher = await prisma.publisher.findUnique({
     where: { id: publisherId },
-    select: { firstName: true, lastName: true, pioneerStatus: true },
+    select: { firstName: true, middleName: true, lastName: true, pioneerStatus: true },
   });
   if (!publisher) return { error: "That publisher is no longer on file." };
   if (publisher.pioneerStatus !== "REGULAR" && publisher.pioneerStatus !== "SPECIAL") {
@@ -152,7 +152,7 @@ export async function undoPioneerEnd(_prev: StartState, formData: FormData): Pro
   const publisherId = String(formData.get("publisherId") ?? "");
   const publisher = await prisma.publisher.findUnique({
     where: { id: publisherId },
-    select: { firstName: true, lastName: true, pioneerStatus: true },
+    select: { firstName: true, middleName: true, lastName: true, pioneerStatus: true },
   });
   if (!publisher) return { error: "That publisher is no longer on file." };
   if (publisher.pioneerStatus === "REGULAR" || publisher.pioneerStatus === "SPECIAL") {

@@ -31,7 +31,7 @@ const gaps = (m: Member) => [
 export default async function ContactsSummaryPage() {
   await requirePermission("publisher:write");
 
-  const person = { firstName: true, lastName: true, gender: true, phone: true, email: true } as const;
+  const person = { firstName: true, middleName: true, lastName: true, gender: true, phone: true, email: true } as const;
   const groups = await prisma.serviceGroup.findMany({
     where: { active: true },
     orderBy: [{ number: "asc" }, { id: "asc" }],
@@ -42,14 +42,14 @@ export default async function ContactsSummaryPage() {
       members: {
         where: { status: { in: ["ACTIVE", "IRREGULAR", "INACTIVE"] } },
         orderBy: [{ lastName: "asc" }, { firstName: "asc" }],
-        select: { id: true, firstName: true, lastName: true, phone: true, address: true, emergencyContactName: true },
+        select: { id: true, firstName: true, middleName: true, lastName: true, phone: true, address: true, emergencyContactName: true },
       },
     },
   });
   const unassigned = await prisma.publisher.findMany({
     where: { groupId: null, status: { in: ["ACTIVE", "IRREGULAR", "INACTIVE"] } },
     orderBy: [{ lastName: "asc" }, { firstName: "asc" }],
-    select: { id: true, firstName: true, lastName: true, phone: true, address: true, emergencyContactName: true },
+    select: { id: true, firstName: true, middleName: true, lastName: true, phone: true, address: true, emergencyContactName: true },
   });
 
   const [tokens, origin, co] = await Promise.all([ensureGroupTokens(groups.map((g) => g.id)), requestOrigin(), loadCircuitOverseer()]);

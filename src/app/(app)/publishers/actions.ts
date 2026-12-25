@@ -1,5 +1,6 @@
 "use server";
 
+import { displayName } from "@/lib/format";
 import { loadPioneerStarts, loadServicePeriods, saveServicePeriods, setPioneerStart } from "@/lib/pioneer-review";
 import { realignPioneerReports } from "@/lib/pioneer-status";
 import { calendarMonth } from "@/lib/service-year";
@@ -15,6 +16,7 @@ export type FormState = { error?: string; errors?: Record<string, string>; ok?: 
 function readPublisher(formData: FormData) {
   return publisherSchema.safeParse({
     firstName: formData.get("firstName"),
+    middleName: formData.get("middleName") ?? "",
     lastName: formData.get("lastName"),
     gender: formData.get("gender"),
     dateOfBirth: formData.get("dateOfBirth") ?? "",
@@ -50,7 +52,7 @@ export async function createPublisher(_prev: FormState, formData: FormData): Pro
   const created = await prisma.publisher.create({ data: parsed.data });
   await recordAudit(
     auth.session.userId, "created", "Publisher", created.id,
-    `Added ${created.firstName} ${created.lastName}`,
+    `Added ${displayName(created)}`,
   );
 
   revalidatePath("/publishers");
@@ -116,7 +118,7 @@ export async function updatePublisher(
 
   await recordAudit(
     auth.session.userId, "updated", "Publisher", id,
-    `Edited ${updated.firstName} ${updated.lastName}`,
+    `Edited ${displayName(updated)}`,
   );
 
   revalidatePath("/publishers");
@@ -142,7 +144,7 @@ export async function quickUpdatePublisher(
   const updated = await prisma.publisher.update({ where: { id }, data: parsed.data });
   await recordAudit(
     auth.session.userId, "updated", "Publisher", id,
-    `Quick-edited sex and baptism for ${updated.firstName} ${updated.lastName}`,
+    `Quick-edited sex and baptism for ${displayName(updated)}`,
   );
 
   revalidatePath("/publishers");
@@ -166,7 +168,7 @@ export async function transferPublisher(
 
   const publisher = await prisma.publisher.findUnique({
     where: { id: parsed.data.publisherId },
-    select: { groupId: true, firstName: true, lastName: true },
+    select: { groupId: true, firstName: true, middleName: true, lastName: true },
   });
   if (!publisher) return { error: "That publisher record no longer exists." };
   if (publisher.groupId === parsed.data.toGroupId) {
@@ -192,7 +194,7 @@ export async function transferPublisher(
 
   await recordAudit(
     auth.session.userId, "transferred", "Publisher", parsed.data.publisherId,
-    `Moved ${publisher.firstName} ${publisher.lastName} to another group`,
+    `Moved ${displayName(publisher)} to another group`,
   );
 
   revalidatePath(`/publishers/${parsed.data.publisherId}`);
@@ -213,7 +215,7 @@ export async function rotatePublisherLink(publisherId: string): Promise<RotateLi
 
   const publisher = await prisma.publisher.findUnique({
     where: { id: publisherId },
-    select: { id: true, firstName: true, lastName: true },
+    select: { id: true, firstName: true, middleName: true, lastName: true },
   });
   if (!publisher) return { error: "That publisher is not on file." };
 
@@ -221,7 +223,7 @@ export async function rotatePublisherLink(publisherId: string): Promise<RotateLi
 
   await recordAudit(
     auth.session.userId, "rotated", "Publisher", publisher.id,
-    `Replaced ${publisher.firstName} ${publisher.lastName}'s personal update link — the old one stopped working.`,
+    `Replaced ${displayName(publisher)}'s personal update link — the old one stopped working.`,
   );
 
   revalidatePath("/publishers/links");
@@ -239,7 +241,7 @@ export async function deletePublisher(formData: FormData) {
   await prisma.publisher.delete({ where: { id } });
   await recordAudit(
     auth.session.userId, "deleted", "Publisher", id,
-    `Removed ${publisher.firstName} ${publisher.lastName} and their service reports`,
+    `Removed ${displayName(publisher)} and their service reports`,
   );
 
   revalidatePath("/publishers");

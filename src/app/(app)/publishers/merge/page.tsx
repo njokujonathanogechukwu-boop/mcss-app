@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { requirePermission } from "@/lib/auth";
-import { formatDate, STATUS_LABELS } from "@/lib/format";
+import { displayName, formatDate, STATUS_LABELS } from "@/lib/format";
 import { nameKey } from "@/lib/import-reports";
 import { PageHeader, Section, EmptyState, DataTable, Th, Td } from "@/components/shell";
 import { MergeForm, type MergeCandidate } from "./merge-form";
@@ -43,7 +43,7 @@ export default async function MergePage({
 
     const candidate = (p: NonNullable<typeof a>): MergeCandidate => ({
       id: p.id,
-      name: `${p.firstName} ${p.lastName}`,
+      name: displayName(p),
       group: p.group ? `${p.group.number} — ${p.group.name}` : "—",
       standing: STATUS_LABELS[p.status],
       baptized: p.isBaptized ? formatDate(p.baptismDate) : "—",
@@ -68,7 +68,7 @@ export default async function MergePage({
   }
 
   const publishers = await prisma.publisher.findMany({
-    select: { id: true, firstName: true, lastName: true, status: true, group: { select: { number: true } }, _count: { select: { reports: true } } },
+    select: { id: true, firstName: true, middleName: true, lastName: true, status: true, group: { select: { number: true } }, _count: { select: { reports: true } } },
     orderBy: [{ lastName: "asc" }, { firstName: "asc" }],
   });
 
@@ -115,11 +115,11 @@ export default async function MergePage({
             <tbody>
               {pairs.map(([x, y]) => (
                 <tr key={`${x.id}-${y.id}`}>
-                  <Td><Link href={`/publishers/${x.id}`} className="text-ink hover:text-pine hover:underline">{x.firstName} {x.lastName}</Link></Td>
+                  <Td><Link href={`/publishers/${x.id}`} className="text-ink hover:text-pine hover:underline">{displayName(x)}</Link></Td>
                   <Td className="text-ink-soft">{x.group?.number ?? "—"}</Td>
                   <Td className="text-ink-soft">{STATUS_LABELS[x.status]}</Td>
                   <Td align="right">{x._count.reports}</Td>
-                  <Td><Link href={`/publishers/${y.id}`} className="text-ink hover:text-pine hover:underline">{y.firstName} {y.lastName}</Link></Td>
+                  <Td><Link href={`/publishers/${y.id}`} className="text-ink hover:text-pine hover:underline">{displayName(y)}</Link></Td>
                   <Td className="text-ink-soft">{y.group?.number ?? "—"}</Td>
                   <Td className="text-ink-soft">{STATUS_LABELS[y.status]}</Td>
                   <Td align="right">{y._count.reports}</Td>

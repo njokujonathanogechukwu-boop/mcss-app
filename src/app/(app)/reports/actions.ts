@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { guard, recordAudit } from "@/lib/auth";
-import { REPORT_OUTCOMES, type ReportOutcome } from "@/lib/format";
+import { displayName, REPORT_OUTCOMES, type ReportOutcome } from "@/lib/format";
 import { monthLabel, calendarMonth } from "@/lib/service-year";
 import {
   closeMonth, reopenMonth, isClosed, setCollectingMonth, outstandingLateReports, setLateCleared, lockedReportKeys, reportKey,
@@ -37,7 +37,7 @@ export async function saveMonthlyReports(
 
   const publishers = await prisma.publisher.findMany({
     where: { id: { in: ids } },
-    select: { id: true, firstName: true, lastName: true, pioneerStatus: true },
+    select: { id: true, firstName: true, middleName: true, lastName: true, pioneerStatus: true },
   });
   const known = new Map(publishers.map((p) => [p.id, p]));
 
@@ -95,24 +95,24 @@ export async function saveMonthlyReports(
     let studies = 0;
     let hours: number | null = null;
     let creditHours: number | null = null;
-    const who = `${publisher.firstName} ${publisher.lastName}`;
+    const who = displayName(publisher);
 
     if (shared) {
       studies = studiesRaw === "" ? 0 : Number(studiesRaw);
       if (!Number.isInteger(studies) || studies < 0 || studies > 99) {
-        warnings.push(`${publisher.firstName} ${publisher.lastName}: Bible studies must be a whole number.`);
+        warnings.push(`${displayName(publisher)}: Bible studies must be a whole number.`);
         continue;
       }
 
       if (hoursRaw !== "") {
         const parsed = Number(hoursRaw);
         if (!Number.isInteger(parsed) || parsed < 0 || parsed > 744) {
-          warnings.push(`${publisher.firstName} ${publisher.lastName}: hours must be between 0 and 744.`);
+          warnings.push(`${displayName(publisher)}: hours must be between 0 and 744.`);
           continue;
         }
         if (pioneerStatusUsed === "NONE") {
           warnings.push(
-            `${publisher.firstName} ${publisher.lastName}: hours were ignored. Only pioneers report hours.`,
+            `${displayName(publisher)}: hours were ignored. Only pioneers report hours.`,
           );
         } else {
           hours = parsed;

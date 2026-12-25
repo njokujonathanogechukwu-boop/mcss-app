@@ -1,3 +1,4 @@
+import { displayName } from "@/lib/format";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
@@ -24,7 +25,7 @@ export default async function GroupContactsPage({ params }: { params: Promise<{ 
         where: { groupId: group.id, status: { in: ["ACTIVE", "IRREGULAR", "INACTIVE"] } },
         orderBy: [{ lastName: "asc" }, { firstName: "asc" }],
         select: {
-          id: true, firstName: true, lastName: true, phone: true, email: true, address: true,
+          id: true, firstName: true, middleName: true, lastName: true, phone: true, email: true, address: true,
           emergencyContactName: true, emergencyContactPhone: true,
         },
       })
@@ -64,7 +65,7 @@ export default async function GroupContactsPage({ params }: { params: Promise<{ 
                   token={token}
                   contact={{
                     id: m.id,
-                    name: `${m.firstName} ${m.lastName}`,
+                    name: displayName(m),
                     phone: m.phone,
                     email: m.email,
                     address: m.address,

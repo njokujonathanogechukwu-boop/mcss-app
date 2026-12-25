@@ -392,14 +392,17 @@ export function nameKey(text: string) {
 /**
  * Finds the publisher a sheet name refers to. Exact token match first
  * ("Adebayo Samuel" = "Samuel Adebayo" = "Adebayo, Samuel"), then a unique
- * match on surname plus first initial for sheets that abbreviate.
+ * match on surname plus first initial for sheets that abbreviate. A publisher
+ * with a middle name is found with or without it: the name as recorded in full
+ * wins, then the name with the middle one left out.
  */
-export function matchPublisher<T extends { id: string; firstName: string; lastName: string }>(
+export function matchPublisher<T extends { id: string; firstName: string; middleName?: string | null; lastName: string }>(
   name: string,
   publishers: T[],
 ): { publisher: T | null; ambiguous: boolean } {
   const key = nameKey(name);
-  const exact = publishers.filter((p) => nameKey(`${p.firstName} ${p.lastName}`) === key);
+  const inFull = publishers.filter((p) => nameKey(`${p.firstName} ${p.middleName ?? ""} ${p.lastName}`) === key);
+  const exact = inFull.length ? inFull : publishers.filter((p) => nameKey(`${p.firstName} ${p.lastName}`) === key);
   if (exact.length === 1) return { publisher: exact[0], ambiguous: false };
   if (exact.length > 1) return { publisher: null, ambiguous: true };
 

@@ -51,7 +51,7 @@ export default async function DashboardPage({
           status: { in: ["ACTIVE", "IRREGULAR"] },
           reports: { none: { year: period.year, month: period.month, outcome: { not: "NO_REPORT" } } },
         },
-        select: { id: true, firstName: true, lastName: true, group: { select: { number: true, name: true } } },
+        select: { id: true, firstName: true, middleName: true, lastName: true, group: { select: { number: true, name: true } } },
         orderBy: [{ group: { number: "asc" } }, { lastName: "asc" }],
         take: 40,
       }),

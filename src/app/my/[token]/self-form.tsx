@@ -6,6 +6,7 @@ import { updateMyDetails, type SelfState } from "./actions";
 
 export type SelfPublisher = {
   firstName: string;
+  middleName: string;
   lastName: string;
   dateOfBirth: string;
   baptismDate: string;
@@ -63,6 +64,9 @@ export function SelfForm({ token, publisher }: { token: string; publisher: SelfP
         <legend className="px-1 font-serif text-lg text-ink">Your details</legend>
         <Field label="First name" name="firstName" error={e.firstName}>
           <input id="firstName" name="firstName" defaultValue={publisher.firstName} required className="field-input" />
+        </Field>
+        <Field label="Middle name (optional)" name="middleName" error={e.middleName}>
+          <input id="middleName" name="middleName" defaultValue={publisher.middleName} className="field-input" />
         </Field>
         <Field label="Last name" name="lastName" error={e.lastName}>
           <input id="lastName" name="lastName" defaultValue={publisher.lastName} required className="field-input" />

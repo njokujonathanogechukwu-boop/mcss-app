@@ -76,6 +76,9 @@ export function joinNames(names: string[]): string {
   return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
 }
 
+/** A brother on the roll: his name in full, and without the middle name when he has one. */
+export type RollEntry = { id: string; label: string; short?: string };
+
 /**
  * Reads the names typed for a decision: trimmed, at most ten, each repeated
  * only once whatever its case. The first who is on this congregation's roll
@@ -83,10 +86,14 @@ export function joinNames(names: string[]): string {
  */
 export function readAssignees(
   raw: string[],
-  roll: { id: string; label: string }[],
+  roll: RollEntry[],
 ): { names: string[]; assignedToId: string | null } {
   // A name from the roll, however it was typed, is kept as the roll spells it.
-  const spelled = new Map(roll.map((r) => [r.label.toLowerCase(), r.label]));
+  // An item recorded before he had a middle name on file still finds him.
+  const spelled = new Map([
+    ...roll.flatMap((r) => (r.short ? [[r.short.toLowerCase(), r.label] as const] : [])),
+    ...roll.map((r) => [r.label.toLowerCase(), r.label] as const),
+  ]);
   const seen = new Set<string>();
   const names: string[] = [];
   for (const value of raw) {
@@ -103,11 +110,15 @@ export function readAssignees(
 }
 
 /** The brothers suggested as names are typed: this congregation's elders and ministerial servants. */
-export async function assigneeRoll(): Promise<{ id: string; label: string }[]> {
+export async function assigneeRoll(): Promise<RollEntry[]> {
   const rows = await prisma.publisher.findMany({
     where: { appointment: { in: ["ELDER", "MINISTERIAL_SERVANT"] }, status: "ACTIVE" },
     orderBy: [{ lastName: "asc" }, { firstName: "asc" }],
-    select: { id: true, firstName: true, lastName: true },
+    select: { id: true, firstName: true, middleName: true, lastName: true },
   });
-  return rows.map((r) => ({ id: r.id, label: displayName(r) }));
+  return rows.map((r) => ({
+    id: r.id,
+    label: displayName(r),
+    ...(r.middleName ? { short: displayName({ firstName: r.firstName, lastName: r.lastName }) } : {}),
+  }));
 }

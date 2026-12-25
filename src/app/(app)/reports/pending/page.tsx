@@ -20,7 +20,7 @@ export default async function PendingReportsPage() {
   const [publishers, groups, periods, onFile] = await Promise.all([
     prisma.publisher.findMany({
       where: { id: { in: pending.map((p) => p.publisherId) } },
-      select: { id: true, firstName: true, lastName: true },
+      select: { id: true, firstName: true, middleName: true, lastName: true },
     }),
     prisma.serviceGroup.findMany({ select: { id: true, number: true, name: true } }),
     prisma.reportPeriod.findMany({ select: { year: true, month: true } }),

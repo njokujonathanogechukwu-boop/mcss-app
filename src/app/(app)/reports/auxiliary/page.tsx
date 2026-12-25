@@ -29,7 +29,7 @@ export default async function AuxiliaryPage({
 
   const [approvals, publishers, people] = await Promise.all([
     prisma.auxiliaryPioneer.findMany({
-      include: { publisher: { select: { firstName: true, lastName: true, status: true } } },
+      include: { publisher: { select: { firstName: true, middleName: true, lastName: true, status: true } } },
       orderBy: [{ publisher: { lastName: "asc" } }, { publisher: { firstName: "asc" } }],
     }),
     prisma.publisher.findMany({
@@ -39,7 +39,7 @@ export default async function AuxiliaryPage({
     }),
     prisma.publisher.findMany({
       where: { status: { in: ["ACTIVE", "IRREGULAR"] } },
-      select: { id: true, firstName: true, lastName: true },
+      select: { id: true, firstName: true, middleName: true, lastName: true },
       orderBy: [{ lastName: "asc" }, { firstName: "asc" }],
     }),
   ]);

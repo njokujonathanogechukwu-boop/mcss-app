@@ -28,7 +28,7 @@ export default async function SchoolFamiliesPage() {
   const [publishers, students] = await Promise.all([
     prisma.publisher.findMany({
       where: { id: { in: refs.filter((r) => r.kind === "publisher").map((r) => r.id) } },
-      select: { id: true, firstName: true, lastName: true, gender: true },
+      select: { id: true, firstName: true, middleName: true, lastName: true, gender: true },
     }),
     prisma.schoolStudent.findMany({
       where: { id: { in: refs.filter((r) => r.kind === "student").map((r) => r.id) } },

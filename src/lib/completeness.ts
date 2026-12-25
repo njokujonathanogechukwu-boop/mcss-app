@@ -1,3 +1,4 @@
+import { displayName } from "@/lib/format";
 import { monthLabel, reportingMonth, serviceYearMonths, serviceYearOf } from "@/lib/service-year";
 
 /**
@@ -17,6 +18,7 @@ export type ReviewMonth = { year: number; month: number; label: string };
 export type PublisherInput = {
   id: string;
   firstName: string;
+  middleName?: string | null;
   lastName: string;
   dateOfBirth: Date | null;
   baptismDate: Date | null;
@@ -180,7 +182,7 @@ export function reviewPublishers(
 
     return {
       id: p.id,
-      name: `${p.firstName} ${p.lastName}`,
+      name: displayName(p),
       group: p.group ? `${p.group.number} — ${p.group.name}` : null,
       groupId: p.groupId,
       pioneerStatus: p.pioneerStatus,

@@ -83,7 +83,7 @@ export async function approvePendingReport(
 ): Promise<{ ok: true; name: string } | { ok: false; error: string }> {
   const publisher = await prisma.publisher.findUnique({
     where: { id: p.publisherId },
-    select: { id: true, firstName: true, lastName: true },
+    select: { id: true, firstName: true, middleName: true, lastName: true },
   });
   if (!publisher) return { ok: false, error: "That publisher is no longer on the records." };
   const name = displayName(publisher);

@@ -27,6 +27,7 @@ export default async function RecordsPage({
       select: {
         id: true,
         firstName: true,
+        middleName: true,
         lastName: true,
         dateOfBirth: true,
         baptismDate: true,
@@ -55,6 +56,7 @@ export default async function RecordsPage({
     publishers.map((p) => ({
       id: p.id,
       firstName: p.firstName,
+      middleName: p.middleName,
       lastName: p.lastName,
       dateOfBirth: p.dateOfBirth,
       baptismDate: p.baptismDate,

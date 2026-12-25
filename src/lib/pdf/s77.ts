@@ -19,6 +19,7 @@ const RULE = rgb(0.75, 0.75, 0.75);
 
 export type S77Person = {
   firstName: string;
+  middleName?: string | null;
   lastName: string;
   gender: "MALE" | "FEMALE";
   dateOfBirth: Date | null;
@@ -127,7 +128,7 @@ export async function buildS77CaseRecord(input: S77Input): Promise<Uint8Array> {
   rule();
 
   heading("THE INDIVIDUAL");
-  text(`Name: ${person.lastName.toUpperCase()}, ${person.firstName}`);
+  text(`Name: ${person.lastName.toUpperCase()}, ${[person.firstName, person.middleName].filter(Boolean).join(" ")}`);
   text(
     `Sex: ${person.gender === "MALE" ? "Male" : "Female"}    ` +
       `Date of birth: ${person.dateOfBirth ? formatDate(person.dateOfBirth) : "not on file"}    ` +

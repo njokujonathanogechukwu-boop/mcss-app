@@ -11,6 +11,7 @@ export default async function MyDetailsPage({ params }: { params: Promise<{ toke
     where: { selfToken: token },
     select: {
       firstName: true,
+      middleName: true,
       lastName: true,
       dateOfBirth: true,
       baptismDate: true,
@@ -46,6 +47,7 @@ export default async function MyDetailsPage({ params }: { params: Promise<{ toke
               token={token}
               publisher={{
                 firstName: publisher.firstName,
+                middleName: publisher.middleName ?? "",
                 lastName: publisher.lastName,
                 dateOfBirth: toDateInput(publisher.dateOfBirth),
                 baptismDate: toDateInput(publisher.baptismDate),

@@ -32,7 +32,7 @@ export async function submitMobileReport(
 
   const publisher = await prisma.publisher.findUnique({
     where: { id: publisherId },
-    select: { id: true, firstName: true, lastName: true, pioneerStatus: true },
+    select: { id: true, firstName: true, middleName: true, lastName: true, pioneerStatus: true },
   });
   if (!publisher) return { error: "That publisher no longer exists.", publisherId };
 

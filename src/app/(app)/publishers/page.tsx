@@ -33,6 +33,7 @@ export default async function PublishersPage({
       ? {
           OR: [
             { firstName: { contains: sp.q, mode: "insensitive" } },
+            { middleName: { contains: sp.q, mode: "insensitive" } },
             { lastName: { contains: sp.q, mode: "insensitive" } },
           ],
         }

@@ -7,6 +7,7 @@ import { normalizePhone } from "@/lib/phone";
  */
 const ALIASES: Record<string, string[]> = {
   firstName: ["firstname", "first", "givenname", "forename", "othernames"],
+  middleName: ["middlename", "middlenames", "middle", "secondname"],
   lastName: ["lastname", "last", "surname", "familyname"],
   fullName: ["name", "fullname", "publishername", "publisher"],
   gender: ["gender", "sex", "mf"],
@@ -103,6 +104,7 @@ function splitName(full: string): { firstName: string; lastName: string } {
 export type ParsedRow = {
   line: number;
   firstName: string;
+  middleName: string | null;
   lastName: string;
   gender: "MALE" | "FEMALE";
   dateOfBirth: Date | null;
@@ -199,6 +201,7 @@ export function parseCsv(csv: string): ParseResult {
     rows.push({
       line,
       firstName: firstName || "—",
+      middleName: get(row, "middleName") || null,
       lastName,
       gender: gender ?? "MALE",
       dateOfBirth,

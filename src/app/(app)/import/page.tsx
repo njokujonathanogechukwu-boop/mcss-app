@@ -1,3 +1,4 @@
+import { fullName } from "@/lib/format";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { requirePermission } from "@/lib/auth";
@@ -12,7 +13,7 @@ export default async function ImportPage() {
   await requirePermission("import:run");
 
   const publishers = await prisma.publisher.findMany({
-    select: { id: true, firstName: true, lastName: true },
+    select: { id: true, firstName: true, middleName: true, lastName: true },
     orderBy: [{ lastName: "asc" }, { firstName: "asc" }],
   });
 
@@ -30,7 +31,7 @@ export default async function ImportPage() {
 
       <Section>
         <ImportTool
-          publishers={publishers.map((p) => ({ id: p.id, name: `${p.lastName}, ${p.firstName}` }))}
+          publishers={publishers.map((p) => ({ id: p.id, name: fullName(p) }))}
           serviceYears={serviceYearOptions(12)}
         />
       </Section>

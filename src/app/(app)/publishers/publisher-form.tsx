@@ -10,6 +10,7 @@ import type { FormState } from "./actions";
 type Publisher = {
   id?: string;
   firstName?: string;
+  middleName?: string | null;
   lastName?: string;
   gender?: string;
   dateOfBirth?: string;
@@ -57,6 +58,7 @@ export function PublisherForm({
         </legend>
         <div className="grid gap-4 sm:grid-cols-2">
           <TextField label="First name" name="firstName" required defaultValue={publisher.firstName} error={e.firstName} />
+          <TextField label="Middle name (optional)" name="middleName" defaultValue={publisher.middleName ?? ""} error={e.middleName} />
           <TextField label="Last name" name="lastName" required defaultValue={publisher.lastName} error={e.lastName} />
           <SelectField
             label="Sex" name="gender" defaultValue={publisher.gender ?? "MALE"} error={e.gender}

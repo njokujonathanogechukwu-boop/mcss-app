@@ -30,7 +30,7 @@ export async function decidePending(_prev: PendingState, formData: FormData): Pr
     await removePendingReports(chosen.map((p) => p.id));
     const people = await prisma.publisher.findMany({
       where: { id: { in: chosen.map((p) => p.publisherId) } },
-      select: { id: true, firstName: true, lastName: true },
+      select: { id: true, firstName: true, middleName: true, lastName: true },
     });
     const byId = new Map(people.map((p) => [p.id, displayName(p)]));
     for (const p of chosen) {

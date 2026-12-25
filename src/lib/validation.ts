@@ -7,6 +7,13 @@ const optionalString = z
   .transform((v) => (v === "" ? null : v))
   .nullable();
 
+/** A middle name, or several; blank is stored as none. */
+const optionalMiddleName = z
+  .string()
+  .trim()
+  .max(80, "Keep the middle name under 80 letters")
+  .transform((v) => (v === "" ? null : v));
+
 /** An optional phone number, stored in the local form beginning with 0. */
 const optionalPhone = optionalString.transform((v) => normalizePhone(v));
 
@@ -27,6 +34,7 @@ const optionalEmail = z
 
 export const publisherSchema = z.object({
   firstName: z.string().trim().min(1, "First name is required").max(80),
+  middleName: optionalMiddleName,
   lastName: z.string().trim().min(1, "Last name is required").max(80),
   gender: z.enum(["MALE", "FEMALE"]),
   dateOfBirth: optionalDate,
@@ -126,6 +134,8 @@ const checkbox = z
  */
 export const selfUpdateSchema = z.object({
   firstName: z.string().trim().min(1, "First name is required").max(80),
+  // Left out by a page opened before the field existed: then it is not touched.
+  middleName: optionalMiddleName.optional(),
   lastName: z.string().trim().min(1, "Last name is required").max(80),
   dateOfBirth: optionalDate,
   baptismDate: optionalDate,

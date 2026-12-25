@@ -1,5 +1,6 @@
 "use server";
 
+import { displayName } from "@/lib/format";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { guard, recordAudit } from "@/lib/auth";
@@ -57,7 +58,7 @@ export async function previewContacts(_prev: ContactsState, formData: FormData):
 
   const publishers = await prisma.publisher.findMany({
     select: {
-      id: true, firstName: true, lastName: true, status: true,
+      id: true, firstName: true, middleName: true, lastName: true, status: true,
       phone: true, address: true, emergencyContactName: true, emergencyContactPhone: true,
       group: { select: { number: true } },
     },
@@ -84,7 +85,7 @@ export async function previewContacts(_prev: ContactsState, formData: FormData):
       const same = (now ?? "").replace(/\s+/g, " ").trim().toLowerCase() === sheet.toLowerCase();
       if (!same) fields.push({ field, now, sheet });
     }
-    const fullName = `${p.firstName} ${p.lastName}`;
+    const fullName = displayName(p);
     if (fields.length === 0) {
       unchanged++;
       continue;

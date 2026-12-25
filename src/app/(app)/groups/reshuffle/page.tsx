@@ -25,12 +25,12 @@ export default async function ReshufflePage() {
     prisma.publisher.findMany({
       where: { status: { in: ["ACTIVE", "IRREGULAR", "INACTIVE"] } },
       orderBy: [{ lastName: "asc" }, { firstName: "asc" }],
-      select: { id: true, firstName: true, lastName: true, groupId: true, status: true, appointment: true },
+      select: { id: true, firstName: true, middleName: true, lastName: true, groupId: true, status: true, appointment: true },
     }),
     prisma.publisher.findMany({
       where: { appointment: { in: ["ELDER", "MINISTERIAL_SERVANT"] }, status: { in: ["ACTIVE", "IRREGULAR"] } },
       orderBy: [{ lastName: "asc" }, { firstName: "asc" }],
-      select: { id: true, firstName: true, lastName: true },
+      select: { id: true, firstName: true, middleName: true, lastName: true },
     }),
   ]);
 

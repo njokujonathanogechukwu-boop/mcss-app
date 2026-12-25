@@ -65,14 +65,14 @@ export default async function StandingPage() {
       // loose events of their own.
       where: { parentId: null },
       include: {
-        publisher: { select: { id: true, firstName: true, lastName: true, status: true, gender: true, isBaptized: true } },
+        publisher: { select: { id: true, firstName: true, middleName: true, lastName: true, status: true, gender: true, isBaptized: true } },
         documents: {
           select: { id: true, fileName: true, size: true, createdAt: true },
           orderBy: [{ createdAt: "desc" }, { fileName: "asc" }],
         },
         restrictions: {
           include: {
-            publisher: { select: { id: true, firstName: true, lastName: true, status: true, gender: true, isBaptized: true } },
+            publisher: { select: { id: true, firstName: true, middleName: true, lastName: true, status: true, gender: true, isBaptized: true } },
             documents: {
               select: { id: true, fileName: true, size: true, createdAt: true },
               orderBy: [{ createdAt: "desc" }, { fileName: "asc" }],
@@ -84,7 +84,7 @@ export default async function StandingPage() {
       orderBy: [{ eventDate: "desc" }, { createdAt: "desc" }],
     }),
     prisma.publisher.findMany({
-      select: { id: true, firstName: true, lastName: true },
+      select: { id: true, firstName: true, middleName: true, lastName: true },
       orderBy: [{ lastName: "asc" }, { firstName: "asc" }],
     }),
   ]);

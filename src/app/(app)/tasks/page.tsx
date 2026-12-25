@@ -36,7 +36,7 @@ export default async function TasksPage() {
     prisma.publisher.findMany({
       where: { status: { in: ["ACTIVE", "IRREGULAR"] } },
       orderBy: [{ lastName: "asc" }, { firstName: "asc" }],
-      select: { id: true, firstName: true, lastName: true },
+      select: { id: true, firstName: true, middleName: true, lastName: true },
     }),
     prisma.announcement.findMany({ where: { status: "DRAFT" }, orderBy: { updatedAt: "desc" } }),
     prisma.announcement.findMany({
