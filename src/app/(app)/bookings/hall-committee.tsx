@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useRef } from "react";
 import { saveHallCommittee, sendHallMailNow, type BookingState } from "./actions";
 import { TextField } from "@/components/fields";
 import { Button, SubmitButton } from "@/components/ui";
@@ -28,6 +28,11 @@ export function HallCommittee({
 }) {
   const [saved, saveAction] = useActionState<BookingState, FormData>(saveHallCommittee, {});
   const [sent, sendAction, sending] = useActionState<BookingState, FormData>(sendHallMailNow, {});
+  // A button's own name/value does not reach the action; the choice goes in a hidden field.
+  const what = useRef<HTMLInputElement>(null);
+  const choose = (value: "week" | "day" | "month") => () => {
+    if (what.current) what.current.value = value;
+  };
 
   return (
     <Panel className="p-4">
@@ -80,13 +85,14 @@ export function HallCommittee({
           </p>
         )}
         <form action={sendAction} className="mt-2.5 flex flex-wrap gap-2">
-          <Button type="submit" name="what" value="week" variant="secondary" size="sm" disabled={sending}>
+          <input type="hidden" name="what" ref={what} defaultValue="week" />
+          <Button type="submit" onClick={choose("week")} variant="secondary" size="sm" disabled={sending}>
             Send the week-ahead notice now
           </Button>
-          <Button type="submit" name="what" value="day" variant="secondary" size="sm" disabled={sending}>
+          <Button type="submit" onClick={choose("day")} variant="secondary" size="sm" disabled={sending}>
             Send the day-before reminder now
           </Button>
-          <Button type="submit" name="what" value="month" variant="secondary" size="sm" disabled={sending}>
+          <Button type="submit" onClick={choose("month")} variant="secondary" size="sm" disabled={sending}>
             Send this month&rsquo;s schedule now
           </Button>
         </form>

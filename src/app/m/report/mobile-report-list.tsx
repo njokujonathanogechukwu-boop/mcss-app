@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useMemo, useState } from "react";
+import { useActionState, useEffect, useMemo, useState, useRef } from "react";
 import { Search, Check, Minus, Ban, CircleDashed } from "lucide-react";
 import { SubmitButton } from "@/components/ui";
 import { REPORT_OUTCOME_LABELS, type ReportOutcome } from "@/lib/format";
@@ -83,6 +83,11 @@ function OutcomeOption({
 
 function ReportForm({ row, month }: { row: ReportRow; month: { year: number; month: number } }) {
   const [state, formAction] = useActionState<MobileReportState, FormData>(submitMobileReport, {});
+  // A button's own name/value does not reach the action; the choice goes in a hidden field.
+  const clear = useRef<HTMLInputElement>(null);
+  const choose = (clearing: boolean) => {
+    if (clear.current) clear.current.value = clearing ? "true" : "";
+  };
   const [outcome, setOutcome] = useState<ReportOutcome | "">(row.outcome ?? "");
   const [aux, setAux] = useState(row.aux);
   const [revision, setRevision] = useState(0);
@@ -101,6 +106,7 @@ function ReportForm({ row, month }: { row: ReportRow; month: { year: number; mon
       <input type="hidden" name="year" value={month.year} />
       <input type="hidden" name="month" value={month.month} />
       <input type="hidden" name="aux" value={aux ? "true" : "false"} />
+      <input type="hidden" name="clear" ref={clear} defaultValue="" />
 
       {state.error && state.publisherId === row.id && (
         <p className="rounded bg-clay/10 px-3 py-2 text-xs text-clay">{state.error}</p>
@@ -221,13 +227,15 @@ function ReportForm({ row, month }: { row: ReportRow; month: { year: number; mon
         />
       </label>
 
-      <SubmitButton pendingLabel="Saving…" className="w-full">Save report</SubmitButton>
+      <SubmitButton pendingLabel="Saving…" className="w-full" onClick={() => choose(false)}>Save report</SubmitButton>
 
       {row.outcome && (
         <button
           type="submit"
-          name="clear"
-          value="true"
+          onClick={(e) => {
+            if (confirm(`Clear this month's report for ${row.name}?`)) choose(true);
+            else e.preventDefault();
+          }}
           className="w-full py-1 text-center text-xs text-ink-faint underline-offset-2 hover:text-clay hover:underline"
         >
           Clear this month
