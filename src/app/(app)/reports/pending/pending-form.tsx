@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useRef, useState } from "react";
 import { SubmitButton } from "@/components/ui";
 import { decidePending, type PendingState } from "./actions";
 
@@ -19,6 +19,11 @@ export type PendingRow = {
 
 export function PendingForm({ rows }: { rows: PendingRow[] }) {
   const [state, action] = useActionState<PendingState, FormData>(decidePending, {});
+  // A button's own name/value does not reach the action; the choice goes in a hidden field.
+  const intent = useRef<HTMLInputElement>(null);
+  const choose = (value: "approve" | "reject") => {
+    if (intent.current) intent.current.value = value;
+  };
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const all = picked.size === rows.length && rows.length > 0;
   const toggle = (id: string) =>
@@ -31,6 +36,7 @@ export function PendingForm({ rows }: { rows: PendingRow[] }) {
 
   return (
     <form action={action} className="grid gap-3">
+      <input type="hidden" name="intent" ref={intent} defaultValue="" />
       {state.ok && <p className="rounded bg-pine-light px-3 py-2 text-sm text-pine-dark">{state.ok}</p>}
       {state.error && <p className="rounded bg-clay/10 px-3 py-2 text-sm text-clay">{state.error}</p>}
 
@@ -80,14 +86,15 @@ export function PendingForm({ rows }: { rows: PendingRow[] }) {
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <SubmitButton name="intent" value="approve" size="sm" pendingLabel="Working…">
+        <SubmitButton onClick={() => choose("approve")} size="sm" pendingLabel="Working…">
           Approve ticked ({picked.size})
         </SubmitButton>
         <button
           type="submit"
-          name="intent"
-          value="reject"
-          onClick={(e) => { if (!confirm(`Reject ${picked.size} report(s)? They will be discarded.`)) e.preventDefault(); }}
+          onClick={(e) => {
+            if (confirm(`Reject ${picked.size} report(s)? They will be discarded.`)) choose("reject");
+            else e.preventDefault();
+          }}
           className="rounded border border-rule-strong px-3 py-1.5 text-xs text-ink-soft hover:border-clay hover:text-clay"
         >
           Reject ticked

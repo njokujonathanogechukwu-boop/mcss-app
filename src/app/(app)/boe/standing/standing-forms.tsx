@@ -271,10 +271,9 @@ export function CompleteReproofForm({
     return (
       <form action={action} className="mt-1 flex flex-wrap items-center gap-2">
         <input type="hidden" name="id" value={id} />
+        <input type="hidden" name="intent" value="reopen" />
         <button
           type="submit"
-          name="intent"
-          value="reopen"
           onClick={(e) => { if (!confirm("Clear the completion date? The count toward privileges will stop.")) e.preventDefault(); }}
           className="text-xs text-ink-faint hover:text-clay"
         >
